@@ -1,0 +1,14 @@
+# Wheel CPU-only: image jauh lebih kecil dan HF Spaces gratis memang tanpa GPU.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+fastapi>=0.115
+uvicorn[standard]>=0.32
+pydantic>=2.9
+torch>=2.4,<3
+
+# Dipin ke jalur 4.x secara sengaja.
+# Metrik yang dilaporkan (accuracy 0.99701) diukur dengan transformers 4.x.
+# Pada 5.x, tokenizer ByT5 gagal dimuat ("Couldn't instantiate the backend
+# tokenizer"), dan jalur generate() berubah — prediksinya bisa menyimpang dari
+# angka yang tercatat di skripsi. Naikkan hanya setelah metriknya diukur ulang.
+transformers>=4.44,<5

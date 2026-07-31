@@ -1,0 +1,36 @@
+# Postgres lokal untuk pengembangan.
+#
+# Produksi memakai Neon, tapi keduanya Postgres yang sama — skema, migration,
+# dan query tidak berbeda sedikit pun. Ini hanya supaya pengembangan tidak
+# bergantung pada jaringan dan tidak mengotori database demo.
+#
+#   docker compose up -d      jalankan
+#   docker compose down       hentikan
+#   docker compose down -v    hentikan sekaligus hapus datanya
+#
+# DATABASE_URL untuk .env.local:
+#   postgresql://bfai:bfai@localhost:5433/bfai
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: bfai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bfai
+      POSTGRES_PASSWORD: bfai
+      POSTGRES_DB: bfai
+    ports:
+      # 5433 di host, bukan 5432, supaya tidak bentrok dengan Postgres
+      # yang mungkin sudah terpasang di mesin ini.
+      - "5433:5432"
+    volumes:
+      - bfai-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bfai -d bfai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  bfai-pgdata:

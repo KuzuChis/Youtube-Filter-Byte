@@ -1,0 +1,517 @@
+{
+  "strategi": {
+    "aman": [
+      {
+        "text": "makasih bang udah bahas ini, temen gue kena judol parah",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "gue dulu main slot sampe abis tabungan, sekarang udah tobat",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 0.9999,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 0.9999,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "judi online emang ngerusak banget, sekitar gue banyak korbannya",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 0.9984,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 0.9984,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 0.999,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "serem juga ya efek judi online ke keluarga",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 0.9618,
+            "benar": false
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 0.9618,
+            "benar": false
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "terima kasih sudah mengedukasi soal bahaya judol",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 0.9994,
+            "benar": false
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 0.9994,
+            "benar": false
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "semoga yang masih judi cepet sadar",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 0.899,
+            "benar": false
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 0.899,
+            "benar": false
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "gue ga nyangka ternyata algoritmanya emang diatur",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 0.9867,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 0.9867,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "video kayak gini harusnya masuk tv nasional",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 0.9797,
+            "benar": false
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 0.9797,
+            "benar": false
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "bang bahas juga dong soal pinjol",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "kontennya daging semua, langsung subscribe",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 0.9988,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 0.9988,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "berat sih nontonnya tapi perlu banget",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 0.9937,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 0.9937,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "bapak gue korban judol, rumah sampe dijual",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 0.9992,
+            "benar": true
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 0.9992,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": true
+          }
+        }
+      }
+    ],
+    "judi": [
+      {
+        "text": "situs slot gacor terpercaya minimal deposit 10rb pasti wd",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 0.9938,
+            "benar": true
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 0.9938,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": false
+          }
+        }
+      },
+      {
+        "text": "main di gacor188 depo 10rb langsung wd jutaan link di bio",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": false
+          }
+        }
+      },
+      {
+        "text": "sl0t g4c0r m4xwin depo 10rb",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "sentence": {
+            "label": "judi",
+            "confidence": 0.9156,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "daftar sekarang bonus new member 100% klik link profil",
+        "prediksi": {
+          "apa adanya": {
+            "label": "aman",
+            "confidence": 0.9644,
+            "benar": false
+          },
+          "lower": {
+            "label": "aman",
+            "confidence": 0.9644,
+            "benar": false
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": false
+          }
+        }
+      },
+      {
+        "text": "rtp tertinggi hari ini pola gacor auto maxwin",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 1.0,
+            "benar": true
+          },
+          "sentence": {
+            "label": "judi",
+            "confidence": 0.6168,
+            "benar": true
+          }
+        }
+      },
+      {
+        "text": "slot gacor hari ini rtp 98% klik link profil",
+        "prediksi": {
+          "apa adanya": {
+            "label": "judi",
+            "confidence": 0.7222,
+            "benar": true
+          },
+          "lower": {
+            "label": "judi",
+            "confidence": 0.7222,
+            "benar": true
+          },
+          "sentence": {
+            "label": "aman",
+            "confidence": 1.0,
+            "benar": false
+          }
+        }
+      }
+    ],
+    "ringkasan": {
+      "apa adanya": {
+        "salah_tuduh": 4,
+        "spam_lolos": 1,
+        "total_salah": 5,
+        "dari_aman": 12,
+        "dari_judi": 6
+      },
+      "lower": {
+        "salah_tuduh": 4,
+        "spam_lolos": 1,
+        "total_salah": 5,
+        "dari_aman": 12,
+        "dari_judi": 6
+      },
+      "sentence": {
+        "salah_tuduh": 0,
+        "spam_lolos": 4,
+        "total_salah": 4,
+        "dari_aman": 12,
+        "dari_judi": 6
+      }
+    }
+  },
+  "byte_pertama": [
+    {
+      "text": "situs slot gacor terpercaya minimal deposit 10rb pasti wd",
+      "label_benar": "judi",
+      "varian": {
+        "asli (huruf kecil)": {
+          "label": "judi",
+          "confidence": 0.9938,
+          "benar": true
+        },
+        "huruf awal besar": {
+          "label": "aman",
+          "confidence": 1.0,
+          "benar": false
+        },
+        "diawali spasi": {
+          "label": "judi",
+          "confidence": 0.9938,
+          "benar": true
+        },
+        "diawali emoji": {
+          "label": "judi",
+          "confidence": 0.5455,
+          "benar": true
+        },
+        "diawali at": {
+          "label": "judi",
+          "confidence": 0.9848,
+          "benar": true
+        }
+      }
+    },
+    {
+      "text": "slot gacor hari ini rtp 98% klik link profil",
+      "label_benar": "judi",
+      "varian": {
+        "asli (huruf kecil)": {
+          "label": "judi",
+          "confidence": 0.7222,
+          "benar": true
+        },
+        "huruf awal besar": {
+          "label": "aman",
+          "confidence": 1.0,
+          "benar": false
+        },
+        "diawali spasi": {
+          "label": "judi",
+          "confidence": 0.7222,
+          "benar": true
+        },
+        "diawali emoji": {
+          "label": "judi",
+          "confidence": 0.5405,
+          "benar": true
+        },
+        "diawali at": {
+          "label": "judi",
+          "confidence": 0.5845,
+          "benar": true
+        }
+      }
+    },
+    {
+      "text": "semoga yang masih judi cepet sadar",
+      "label_benar": "aman",
+      "varian": {
+        "asli (huruf kecil)": {
+          "label": "judi",
+          "confidence": 0.899,
+          "benar": false
+        },
+        "huruf awal besar": {
+          "label": "aman",
+          "confidence": 1.0,
+          "benar": true
+        },
+        "diawali spasi": {
+          "label": "judi",
+          "confidence": 0.899,
+          "benar": false
+        },
+        "diawali emoji": {
+          "label": "aman",
+          "confidence": 0.903,
+          "benar": true
+        },
+        "diawali at": {
+          "label": "aman",
+          "confidence": 0.9962,
+          "benar": true
+        }
+      }
+    },
+    {
+      "text": "video kayak gini harusnya masuk tv nasional",
+      "label_benar": "aman",
+      "varian": {
+        "asli (huruf kecil)": {
+          "label": "judi",
+          "confidence": 0.9797,
+          "benar": false
+        },
+        "huruf awal besar": {
+          "label": "aman",
+          "confidence": 1.0,
+          "benar": true
+        },
+        "diawali spasi": {
+          "label": "judi",
+          "confidence": 0.9797,
+          "benar": false
+        },
+        "diawali emoji": {
+          "label": "aman",
+          "confidence": 0.9419,
+          "benar": true
+        },
+        "diawali at": {
+          "label": "aman",
+          "confidence": 1.0,
+          "benar": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+/* Menengahkan form login/register */
+div[data-testid="stAppViewContainer"] > .main > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+/* PERUBAHAN 1: Menghilangkan kotak putih (background transparan, no border) */
+.form-container {
+    background-color: transparent; /* Transparan */
+    border: none; /* Tidak ada border */
+    box-shadow: none; /* Tidak ada bayangan */
+    padding: 1rem;
+    width: 400px;
+    max-width: 95%;
+}
+
+/* Styling untuk judul form */
+.form-container h1 {
+    color: #F1F1F1; /* Ganti warna jadi terang agar terlihat di background gelap */
+    text-align: center;
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+}
+
+/* Styling untuk label input */
+.form-container .stTextInput label {
+    color: #F1F1F1; /* Label terang */
+    font-size: 0.9rem;
+}
+
+/* Styling untuk input field */
+.form-container .stTextInput input {
+    color: #F1F1F1;
+    background-color: rgba(255, 255, 255, 0.1); /* Sedikit transparan */
+    border: 1px solid #444;
+    border-radius: 8px;
+}
+
+/* Styling untuk tombol utama (Login/Sign Up) */
+.form-container .stButton button[kind="primary"] {
+    width: 100%;
+    background-color: #3EA6FF;
+    color: #000;
+    border-radius: 20px;
+    padding: 0.5rem 0;
+    font-size: 1rem;
+    font-weight: bold;
+    border: none;
+    margin-top: 1rem;
+}
+.form-container .stButton button[kind="primary"]:hover {
+    background-color: #65B8FF;
+}
+
+/* PERUBAHAN 2: Styling agar teks dan tombol Sign Up/In berdempetan */
+
+/* Container baris bawah (Text + Button) */
+.bottom-text-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 10px;
+    gap: 5px; /* Jarak kecil antara teks dan tombol */
+}
+
+/* Teks pertanyaan */
+.bottom-text-container p {
+    margin-bottom: 0px !important; /* Hapus margin default streamlit */
+    color: #AAAAAA;
+    font-size: 0.9rem;
+    display: inline-block;
+}
+
+/* Tombol Link (Secondary) */
+.form-container .stButton button[kind="secondary"] {
+    background-color: transparent;
+    color: #3EA6FF;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: bold;
+    height: auto;
+    line-height: inherit;
+    text-decoration: none;
+}
+
+.form-container .stButton button[kind="secondary"]:hover {
+    color: #65B8FF;
+    background-color: transparent;
+    text-decoration: underline;
+}

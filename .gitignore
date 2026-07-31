@@ -1,0 +1,69 @@
+# ── Environment & Secrets ──────────────────────────────
+.env
+.env.*
+!.env.example
+secrets.toml
+.streamlit/secrets.toml
+
+# ── Model (terlalu besar untuk GitHub) ─────────────────
+# Seluruh isi model/ diabaikan, termasuk config.json & tokenizer.json di dalamnya.
+# JANGAN kembalikan pola "*.json" global — pola itu memblokir package.json,
+# tsconfig.json, dan components.json sehingga project Next.js tidak bisa di-commit.
+model/
+*.bin
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+
+# ── Node / Next.js ──────────────────────────────────────
+node_modules/
+.next/
+out/
+build/
+.vercel/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# ── Playwright ──────────────────────────────────────────
+test-results/
+playwright-report/
+blob-report/
+
+# ── Video & Media Besar ─────────────────────────────────
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# ── Python Cache ────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# ── Virtual Environment ─────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+
+# ── Jupyter Notebook ────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Brainstorm mockups ──────────────────────────────────
+.superpowers/
+
+# ── OS Files ────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDE ─────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,335 @@
+===============================================================================
+ BYTE FILTER AI - TAHAPAN PENGERJAAN
+ Redesign portfolio dari skripsi "yt-comment-filter-ai"
+ Diperbarui: 2026-07-31
+ Branch: redesign/portfolio-nextjs  (belum di-push, main masih utuh)
+===============================================================================
+
+RINGKASAN ARSITEKTUR
+-------------------------------------------------------------------------------
+  Browser --> Next.js @ Vercel --> Neon Postgres            (data)
+                     \-----------> FastAPI @ HF Spaces      (inferensi ByT5)
+
+  Layanan ML stateless, tidak mengenal database.
+  Next.js yang memutuskan apa yang disimpan.
+
+  Dokumen desain lengkap:
+  docs/superpowers/specs/2026-07-30-byte-filter-ai-portfolio-redesign-design.md
+
+
+===============================================================================
+ A. SELESAI
+===============================================================================
+
+[x] 1. Riset repo lama & rancangan desain
+       Spec ditulis dan sudah direview.
+
+[x] 2. Arsipkan Streamlit ke legacy/streamlit/
+       Tidak ada baris yang diubah. Artefak skripsi tetap utuh.
+       Bukti: git check-ignore -> package.json lolos, .env & model/ terblokir.
+       Perbaikan penting: pola "*.json" di .gitignore dihapus karena akan
+       memblokir package.json/tsconfig.json sehingga Next.js tidak bisa commit.
+
+[x] 3. Layanan ML FastAPI + Dockerfile untuk HF Spaces
+       Bukti: 38 pytest lolos, exit 0, termasuk inferensi ByT5 sungguhan.
+       Temuan penting selama pengerjaan:
+         - File model ada di subfolder Model_ByT5_v1/ pada repo HF, bukan root.
+           Tanpa subfolder=, transformers gagal "Unrecognized model".
+         - transformers dipin ke <5. Pada 5.x tokenizer ByT5 gagal dimuat, dan
+           metrik 0.99701 yang dilaporkan diukur dengan 4.x.
+         - Model CASE-SENSITIVE: spam KAPITAL SEMUA lolos, versi huruf kecilnya
+           terdeteksi. Dikunci sebagai test karakterisasi, tidak disembunyikan.
+
+[x] 4. Scaffold Next.js 16 + React 19 + Tailwind v4 + library inti
+       Bukti: 27 vitest lolos + tsc bersih atas 9 file, keduanya exit 0.
+
+[x] 5. Skema Drizzle + SQL migration
+       4 tabel (users, videos, models, comments), enum user_role,
+       3 foreign key cascade, 3 index.
+
+[x] 6. Postgres lokal (Docker) berjalan & migration diterapkan
+       Diverifikasi langsung lewat psql: 4 tabel ada, 3 index custom pada
+       comments, enum user_role berisi guest|admin.
+       Seed dasar jalan: user admin + baris model. Angka yang dihitung ulang
+       dari confusion matrix cocok persis dengan README skripsi:
+       0.99701 / 0.99702 / 0.99701 / 0.99700
+
+[x] 7. Auth tamu otomatis + login admin
+       Diuji langsung lewat HTTP, bukan sekadar ditulis:
+         - proxy memasang cookie tamu, GET / -> 200
+         - password salah -> 401
+         - username tidak ada -> 401 dengan pesan SAMA (tidak bisa dipakai
+           menebak username yang terdaftar)
+         - login benar -> 200, sesi admin aktif
+         - token JWT dipalsukan -> ditolak
+         - logout -> sesi admin hilang, identitas tamu tetap
+         - 0 baris user tamu di database (pembuatan malas terbukti)
+       Ditemukan & diperbaiki: proxy yang mengimpor modul pemuat `jose`
+       membuat seluruh pustaka itu terseret ke bundle proxy dan gagal
+       di-resolve, merobohkan SEMUA route. session-cookies.ts kini dipisah
+       tanpa dependensi apa pun.
+       Ditemukan & diperbaiki: install npm yang terputus meninggalkan paket
+       jose rusak (18 dari 24 file). Diselesaikan dengan `npm ci` bersih.
+
+
+[x] 8.  Route handlers + integrasi layanan ML
+        9 endpoint, semuanya diuji lewat HTTP sungguhan dengan Postgres nyata
+        dan model ByT5 nyata (bukan mock):
+          - POST /api/comments  -> 201, judi & aman keduanya tersimpan
+          - teks >512 byte 400, teks kosong 400, video tidak ada 404
+          - GET /api/videos/[id]/comments  -> teks komentar terblokir NULL
+          - ?reveal=true       -> teks + confidence + latensi muncul
+          - /api/admin/* tanpa login 401, sesudah login 200 (keempatnya)
+          - /api/cron/cleanup: tanpa token 401, token salah 401, benar 200
+          - cron menghapus komentar pengunjung >3 hari, komentar seed selamat
+          - cron menghapus tamu tanpa komentar, admin selamat
+        Bukti lain: tsc bersih exit 0, 48 vitest lolos, 40 pytest lolos.
+
+        TEMUAN PENTING (mengubah rencana tahap 11):
+        Case-sensitivity model ternyata bermata dua. Selain spam KAPITAL yang
+        lolos, komentar WAJAR berhuruf kecil yang menyebut judi/judol justru
+        TERTUDUH:
+          "Terima kasih sudah mengedukasi soal bahaya judol" -> aman 1.0000
+          "terima kasih sudah mengedukasi soal bahaya judol" -> judi 0.9994
+        Kalimatnya sama persis, beda satu huruf pertama.
+        Akibatnya seed komentar punya dua aturan sekaligus: komentar judi
+        huruf kecil, komentar aman sentence case. Dikunci sebagai test
+        karakterisasi. Ini juga jadi alasan kuat untuk TIDAK menormalkan
+        input ke huruf kecil - lihat spec section 12.
+
+        Jebakan yang memakan waktu: cache .next dari sesi sebelumnya membuat
+        SEMUA route /api/* balas 404, termasuk yang sudah jalan kemarin,
+        padahal halaman / tetap 200. Hapus .next lalu jalankan dev lagi.
+
+
+===============================================================================
+ B. BERJALAN
+===============================================================================
+
+[ ] 9.  UI WATCH PAGE  <- bintang utama, BERIKUTNYA
+        Player YouTube, sidebar rekomendasi bisa diklik, kolom komentar,
+        Moderator's View (mati = baris abu-abu ala YouTube, nyala = kartu
+        merah + blur + confidence + latensi), tema terang/gelap,
+        banner cold start.
+        Endpoint yang dibutuhkan sudah siap dan sudah diuji.
+
+
+===============================================================================
+ C. ANTRE
+===============================================================================
+
+[ ] 10. UI admin dashboard
+        Overview (4 kartu angka + grafik 14 hari + user berisiko),
+        Model Evaluation (heatmap confusion matrix dari database),
+        User Risk (tabel bisa dicari & disortir), Check Text.
+        Endpoint yang dibutuhkan sudah siap dan sudah diuji.
+
+[ ] 11. Seed konten (video + komentar)
+        7 video sudah terverifikasi bisa di-embed, tinggal dimasukkan.
+        ~40 komentar dijalankan lewat model sungguhan supaya confidence &
+        latency-nya asli. created_at disebar mundur 14 hari.
+        Dua aturan penulisan yang WAJIB dipenuhi bersamaan (lihat temuan #8):
+          - komentar judi  -> huruf kecil   (kalau kapital, lolos)
+          - komentar aman yang menyebut judi/judol -> sentence case
+            (kalau huruf kecil, justru tertuduh)
+        Cron pembersihnya sendiri sudah jadi & teruji di tahap 8.
+
+[ ] 12. Test E2E Playwright
+        Satu alur kritis: kirim komentar judol -> tidak muncul di publik ->
+        nyalakan Moderator's View -> muncul sebagai kartu merah berskor.
+        Terhambat: #9, #10
+
+[ ] 13. Deploy: HF Spaces + Vercel + Neon
+        Terhambat: AKUN-AKUNMU (lihat bagian D)
+
+[ ] 14. README bahasa Inggris + screenshot
+        Terhambat: #13
+
+
+===============================================================================
+ D. YANG HARUS DIKERJAKAN SENDIRI OLEH ANTONIUS
+     (butuh akun, keputusan, atau aplikasi GUI - tidak bisa dikerjakan agent)
+===============================================================================
+
+--- SEKARANG: TIDAK ADA. Tidak ada yang menghambat tahap 9-11. ---
+
+[x] 1. Nyalakan Docker Desktop.
+       SUDAH SELESAI.
+
+[x] 2. Kirim 6-8 link video YouTube bertema bahaya judi online.
+       SUDAH SELESAI. 7 video terkirim dan ketujuhnya sudah diverifikasi
+       bisa di-embed (oEmbed 200, 2026-07-30). Daftarnya di HANDOFF.md
+       bagian tahap 11.
+
+
+--- NANTI, SAAT MAU GO-LIVE ---
+
+[ ] 3. Buat akun Neon (neon.tech) -> project Postgres ->
+       salin connection string yang POOLED.
+       Tempel ke apps/web/.env.local pada baris DATABASE_URL.
+       JANGAN tempel connection string di chat.
+       Driver berpindah otomatis, tidak ada setting lain yang perlu diubah.
+
+[ ] 4. Buat HuggingFace Space, SDK: Docker -> deploy isi services/ml/
+       Kartu Space sudah disiapkan di services/ml/README.md.
+       PERTIMBANGKAN mengisi ML_API_KEY. Sekarang kosong - wajar untuk lokal,
+       tapi begitu Space publik endpoint /predict terbuka untuk siapa saja
+       dan kamu yang menanggung komputasinya. Kalau diisi, nilainya harus
+       SAMA di HF Space dan di Vercel.
+
+[ ] 5. Buat akun Vercel -> import repo BARU (lihat nomor 11) ->
+       root directory: apps/web -> isi environment variable:
+         DATABASE_URL     dari Neon (nomor 3)
+         ML_SERVICE_URL   dari HF Space (nomor 4)
+         SESSION_SECRET   NILAI BARU, jangan pakai ulang punya lokal
+         CRON_SECRET      nilai baru juga
+         ML_API_KEY       hanya kalau nomor 4 diisi
+       Bangkitkan secret dengan:
+         node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+[ ] 6. CEK SENDIRI halaman pricing Neon, HF Spaces, dan Vercel.
+       Seluruh rencana ini bertumpu pada asumsi ketiganya masih gratis untuk
+       beban sekecil ini. Informasi tier gratis sering berubah dan pengetahuan
+       agent ada batas waktunya. Verifikasi sebelum deploy.
+       Termasuk: apakah cron harian termasuk tier gratis Vercel? Jadwal kita
+       sudah yang paling hemat (sekali sehari, diatur di apps/web/vercel.json).
+
+
+--- DISARANKAN, BUKAN KEHARUSAN ---
+
+[ ] 7. Rapikan repo model di HuggingFace
+       (huggingface.co/Antonius38/model_ByT5_small_YTcomment)
+         - Pindahkan isi folder Model_ByT5_v1/ ke root repo, supaya model bisa
+           dipakai dengan cara standar from_pretrained() tanpa subfolder.
+         - Hapus "model_byt5_small_(gemini) (1).ipynb". Nama file dengan tanda
+           kurung, spasi, "(gemini)" dan "(1)" terlihat seperti file yang tidak
+           sengaja ter-upload.
+         - Tambahkan model card (README). Sekarang kosong. Di situ tempat
+           terbaik memajang accuracy 99.7%, FP=0, dan contoh pemakaian.
+       Halaman itu akan dilihat orang yang menilai portfolio.
+
+[ ] 8. Aktifkan Windows long path support (butuh admin) kalau ingin venv
+       Python berada di dalam repo. Saat ini venv ada di C:\venvs\bfai-ml
+       karena batas MAX_PATH 260 karakter Windows. Docker/Linux tidak
+       terpengaruh, jadi ini murni kenyamanan lokal.
+
+
+--- KEPUTUSAN: SUDAH DIPUTUSKAN 2026-07-31 ---
+
+[x] 9. Normalisasi huruf kecil sebelum inferensi -> TIDAK.
+       Sekaligus: kelemahan model DIPAJANG sebagai panel "Keterbatasan Model"
+       di admin dashboard (dikerjakan di tahap 10).
+
+       Dasarnya diukur, bukan dikira. Eksperimen bisa dijalankan ulang:
+         services/ml/experiments/kapitalisasi.py
+         hasilnya: services/ml/experiments/hasil-kapitalisasi.json
+
+       18 komentar bergaya YouTube asli, tiga strategi normalisasi:
+         strategi        salah tuduh   spam lolos   total salah
+         apa adanya         4/12          1/6          5/18
+         .lower()           4/12          1/6          5/18
+         sentence case      0/12          4/6          4/18
+       Tidak ada strategi yang menolong. .lower() tidak mengubah apa pun
+       (komentar asli memang sudah huruf kecil), sentence case menghapus
+       semua salah tuduh tapi dengan meloloskan mayoritas spam.
+
+       PENYEBABNYA ditemukan lewat probe byte pertama: satu huruf kapital
+       di awal kalimat membalik keputusan model untuk teks APA PUN.
+         "situs slot gacor ... pasti wd"       -> judi 0.9938
+         "Situs slot gacor ... pasti wd"       -> aman 1.0000
+         "video kayak gini harusnya masuk tv"  -> judi 0.9797  (!!)
+         "Video kayak gini harusnya masuk tv"  -> aman 1.0000
+       Komentar terakhir tidak menyebut judi sama sekali, tetap dituduh.
+       Jadi model tidak belajar "seperti apa promosi judi", melainkan
+       "kalimat berawalan huruf besar = aman" - shortcut learning, karena
+       di data latih komentar wajar ditulis rapi dan spam tidak.
+
+       ARTINYA: 99.7% diukur pada distribusi yang kapitalisasinya mengikuti
+       data latih. Pada komentar yang diketik orang sungguhan (huruf kecil),
+       salah tuduhnya sekitar 33%. Kedua angka sama-sama benar, inputnya
+       yang berbeda. Panel Keterbatasan Model memajang ini apa adanya.
+
+       Latih ulang dengan augmentasi kapitalisasi tetap terbuka sebagai
+       peningkatan nanti - butuh sesi training dari kamu.
+
+[x] 10. Rate limit POST /api/comments -> 10 per jam per tamu.
+        Sudah diimplementasikan dan diuji di tahap 8. Admin dikecualikan.
+        Dihitung dari tabel comments 1 jam terakhir, bukan dari memori
+        proses (di Vercel tiap request bisa jatuh ke instance berbeda).
+
+[x] 11. Strategi repo -> REPO BARU khusus portfolio.
+        Repo lama tetap jadi repo skripsi, tidak disentuh.
+        Branch ini nanti di-push sebagai main di repo baru; riwayat commit
+        ikut terbawa. Kalau mau riwayat bersih dari nol, bilang saja.
+        Repo barunya perlu kamu buat sendiri di GitHub - lihat nomor 12.
+
+
+--- KEPUTUSAN YANG MASIH MENUNGGU ---
+
+[ ] 12. Buat repo GitHub baru untuk portfolio, lalu izinkan push.
+        Belum ada yang di-push. Tidak akan di-push tanpa permintaanmu.
+        Ini juga prasyarat Vercel (nomor 5).
+
+
+===============================================================================
+ E. PERINTAH YANG SERING DIPAKAI
+===============================================================================
+
+  Database lokal (dari root repo):
+    docker compose up -d          jalankan Postgres di localhost:5433
+    docker compose down           hentikan
+    docker compose down -v        hentikan sekaligus hapus datanya
+
+  Web (dari apps/web):
+    npm run dev                   jalankan Next.js
+    npm test                      vitest
+    npm run typecheck             tsc --noEmit
+    npm run db:generate           buat SQL migration dari schema.ts
+    npm run db:migrate            terapkan migration ke database
+    npm run db:studio             GUI untuk melihat isi database
+
+  Layanan ML (dari services/ml):
+    C:\venvs\bfai-ml\Scripts\python.exe -m uvicorn main:app --reload --port 8000
+    C:\venvs\bfai-ml\Scripts\python.exe -m pytest
+    RUN_MODEL_TESTS=1 ... -m pytest      termasuk inferensi model sungguhan
+
+  Catatan: venv Python ada di C:\venvs\bfai-ml (di luar repo), karena batas
+  MAX_PATH 260 karakter Windows membuat install torch gagal di dalam repo.
+
+
+===============================================================================
+ F. ANGKA MODEL YANG SUDAH TERVERIFIKASI
+===============================================================================
+
+  Dibaca dari model_visuals/Model_ByT5_v1_confusion_matrix.png dan dicocokkan
+  ulang dengan README skripsi:
+
+                          Prediksi Judi   Prediksi Bukan Judi   Total
+    Aktual Judi                 517 TP                  9 FN     526
+    Aktual Bukan Judi             0 FP               2486 TN    2486
+    Total                          517                  2495    3012
+
+    Accuracy            = 3003/3012 = 0.99701   cocok dengan README
+    Weighted Precision  =             0.99702   cocok
+    Weighted Recall     =             0.99701   cocok
+    Weighted F1         =             0.99700   cocok
+
+  FP = 0 layak ditonjolkan: model tidak pernah salah menuduh komentar sah
+  sebagai judi. Kelemahannya di recall - 9 dari 526 komentar judi lolos.
+  Untuk sistem moderasi itu trade-off yang tepat: meloloskan spam lebih baik
+  daripada menghapus komentar orang tak bersalah.
+
+  Perilaku yang diuji langsung ke model:
+    sl0t g4c0r m4xwin depo 10rb                        -> judi  1.0000
+    J*D*L online gampang menang, daftar sekarang       -> judi  0.9999
+    main di gacor188 depo 10rb langsung wd jutaan      -> judi  1.0000
+    Terima kasih sudah mengedukasi soal bahaya judol   -> aman  1.0000
+
+  Dua hal yang terbukti di sini:
+    1. Teks yang paling disamarkan justru paling yakin dideteksi - inilah
+       keunggulan model byte-level, dan alasan nama "Byte Filter AI".
+    2. Model tidak sekadar mencocokkan kata kunci. Komentar edukatif yang
+       menyebut "judol" tetap aman. Ini syarat mutlak, karena video yang
+       di-seed bertema bahaya judi online.
+
+===============================================================================
