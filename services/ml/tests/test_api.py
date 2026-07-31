@@ -34,6 +34,51 @@ class TestHealth:
         assert isinstance(body["model_loaded"], bool)
 
 
+class TestPenunjukArah:
+    """`GET /` harus benar di dua bentuk deploy sekaligus.
+
+    Di Space, aplikasi ini dipasang sebagai sub-aplikasi di `/api`, jadi
+    penunjuk arah yang di-hardcode ke `/health` menunjuk ke alamat yang di sana
+    dipegang Gradio.
+    """
+
+    def test_berdiri_sendiri(self, client):
+        body = client.get("/").json()
+        assert body["health"] == "/health"
+        assert body["docs"] == "/docs"
+
+    def test_saat_dipasang_di_subpath(self):
+        from fastapi import FastAPI
+
+        induk = FastAPI()
+        induk.mount("/api", app)
+        with TestClient(induk) as c:
+            body = c.get("/api/").json()
+        assert body["health"] == "/api/health"
+        assert body["docs"] == "/api/docs"
+
+
+class TestKegagalanInferensi:
+    def test_dilaporkan_503_bukan_500(self, client, monkeypatch):
+        """Di ZeroGPU, kegagalan tersering di sini adalah kuota GPU habis.
+
+        Itu keadaan sementara, sekelas dengan model yang belum selesai dimuat —
+        bukan galat server. Sisi web membedakan keduanya untuk memutuskan apakah
+        pengunjung layak diminta mencoba lagi.
+        """
+        monkeypatch.setattr(main.predictor, "_model", object())
+        monkeypatch.setattr(main.predictor, "_tokenizer", object())
+
+        def gagal(_text):
+            raise RuntimeError("ZeroGPU quota exceeded")
+
+        monkeypatch.setattr(main, "infer", gagal)
+
+        res = client.post("/predict", json={"text": "halo"})
+        assert res.status_code == 503
+        assert "quota" in res.json()["detail"]
+
+
 class TestPredictValidation:
     """Validasi terjadi sebelum pengecekan model, jadi tidak butuh model."""
 

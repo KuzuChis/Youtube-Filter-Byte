@@ -106,12 +106,90 @@ RINGKASAN ARSITEKTUR
  B. BERJALAN
 ===============================================================================
 
-[ ] 9.  UI WATCH PAGE  <- bintang utama, BERIKUTNYA
+[x] 13a. RUMAH UNTUK LAYANAN ML  <- SELESAI 2026-07-31 (sesi keempat)
+         Space HIDUP di ZeroGPU. Blocker lepas, tahap 9 boleh dimulai.
+
+        INSTRUKSI USER 2026-07-31: jangan mengerjakan apa pun yang lain
+        sampai sisi ML selesai. Tahap 9/10/11 DITUNDA, meski secara
+        teknis tidak terhambat.
+
+        Masalahnya: HF Spaces gratis buntu untuk arsitektur kita.
+          Docker SDK               -> berbayar
+          Gradio + CPU Basic       -> butuh PRO
+          Gradio + ZeroGPU CPU-only-> ditolak runtime:
+                                      "No @spaces.GPU function detected"
+        Dan tidak ada host gratis tanpa kartu yang muat 875 MB
+        (jejak RAM terukur). Batas atas pasar 512 MB - 1 GB.
+
+        Dua batasan user yang mengikat:
+          1. tanpa biaya apa pun, tanpa kartu
+          2. pengunjung HARUS bisa mengirim komentarnya sendiri
+             (tayang tanpa inferensi langsung sudah ditolak user)
+
+        JAWABAN atas pertanyaan terbuka sesi lalu ("apakah @spaces.GPU
+        bekerja dari route FastAPI?"), dibaca dari sumber paket spaces
+        0.51.1, bukan dikira-kira:
+
+          BEKERJA - tapi kuotanya dipotong dari SPACE, bukan dari
+          pemanggil. Penjadwal ZeroGPU menentukan kuota siapa yang
+          dipakai dari header X-IP-Token, dan header itu hanya sampai
+          lewat gr.Request milik event Gradio. Route FastAPI biasa
+          mengirim token=None -> jatah Space, satu untuk seluruh dunia.
+
+          Maka browser memanggil API GRADIO (gr.api api_name="predict"),
+          bukan /api/predict.
+
+        TEMUAN KEDUA, dan ini yang menjelaskan kegagalan kemarin:
+        mount_gradio_app() TIDAK BISA dipakai di ZeroGPU. Laporan
+        "Space ini punya fungsi GPU" hanya dikirim dari dalam
+        gr.Blocks.launch(), yang tidak pernah dipanggil oleh
+        mount_gradio_app. Jadi RUNTIME_ERROR kemarin akan tetap muncul
+        walau @spaces.GPU ditambahkan, selama bentuk mount-nya sama.
+
+        Karena itu app.py dibalik: demo.launch() memegang server,
+        FastAPI main.app dipasang di /api.
+          -> ML_SERVICE_URL di Vercel nanti HARUS berakhiran /api
+
+        Sudah diverifikasi lokal lewat HTTP sungguhan:
+          43 pytest exit 0 · GET / 200 HTML · /api/health 200
+          /api/predict judol->judi 0.99999, wajar->aman, 400 untuk
+          kosong & 513 byte · API Gradio "predict" mengembalikan
+          {label, confidence, latency_ms, model_id, raw}
+
+        HASIL DI SPACE SUNGGUHAN (semua lewat HTTP):
+          RUNNING di zero-a10g, tanpa RUNTIME_ERROR
+          gradio 5.50.0 - torch 2.11.0+cu130 - device cuda
+          inferensi judi 0.99999; 740 ms panggilan pertama, 33 ms panas
+          CORS lintas domain memantulkan Origin
+          GET /api/health JSON dengan device "cuda"
+          POST /api/predict tanpa key -> 401 (ML_API_KEY mengunci jalur server)
+
+        KUOTA PER PEMANGGIL: TERBUKTI. Pesan galatnya berbunyi "You have
+        exceeded your ZeroGPU RUNS limit ... Authenticate with a Hugging
+        Face token for more quota", dan di sumber spaces kalimat itu hanya
+        keluar dari cabang token != None. Kalau yang terpotong kuota Space,
+        pesannya "Space app has reached its GPU limit".
+
+        TAPI batasnya JUMLAH RUN, bukan detik: habis setelah sekitar 5
+        inferensi dari satu IP anonim. Artinya ZEROGPU_DURATION bukan
+        pengungkit kuota. Ini batasan produk yang harus dibawa ke tahap 9 -
+        pesan "login HF untuk kuota lebih" wajib ditampilkan apa adanya.
+
+        DUA JEBAKAN yang hanya muncul di Space, rinciannya di HANDOFF 1.4:
+          - HF menyalakan GRADIO_SSR_MODE; middleware SSR mem-proxy semua
+            request ke server Node sebelum routing, sehingga /api tertelan.
+            app.py memaksa GRADIO_SSR_MODE=false. JANGAN DILEPAS.
+          - container lama tetap melayani selama rebuild (RUNNING_BUILDING),
+            jadi mengecek terlalu cepat menguji versi sebelumnya.
+
+[ ] 9.  UI WATCH PAGE  <- bintang utama, SUDAH TIDAK TERHAMBAT
         Player YouTube, sidebar rekomendasi bisa diklik, kolom komentar,
         Moderator's View (mati = baris abu-abu ala YouTube, nyala = kartu
         merah + blur + confidence + latensi), tema terang/gelap,
         banner cold start.
         Endpoint yang dibutuhkan sudah siap dan sudah diuji.
+        Terhambat bukan karena teknis, melainkan urutan yang diminta user:
+        arsitektur composer bergantung pada hasil #13a.
 
 
 ===============================================================================
@@ -151,7 +229,25 @@ RINGKASAN ARSITEKTUR
      (butuh akun, keputusan, atau aplikasi GUI - tidak bisa dikerjakan agent)
 ===============================================================================
 
---- SEKARANG: TIDAK ADA. Tidak ada yang menghambat tahap 9-11. ---
+--- SEKARANG (diperbarui 2026-07-31, sesi keempat) ---
+    TIDAK ADA yang menunggu kamu. ML_DEVICE sudah kamu hapus, Space sudah
+    hidup, dan blocker #13a lepas.
+
+    Yang berikutnya pekerjaan agent: tahap 9, UI watch page.
+
+    SATU HAL YANG PERLU KAMU PUTUSKAN, tapi tidak menghalangi tahap 9:
+    pengunjung anonim cuma dapat sekitar 5 inferensi per hari (batas run
+    ZeroGPU per IP). Recruiter yang mencoba 2-3 komentar aman. Pilihannya
+    nanti: biarkan apa adanya sambil menampilkan pesan "login HF untuk
+    kuota lebih", atau batasi juga di sisi web supaya jatahnya tidak habis
+    karena salah ketik. Rinciannya di HANDOFF.md bagian 1.5.
+
+    Dua yang masih menunggu, tapi TIDAK sekarang:
+      nomor 5  Vercel                -> tunggu tahap 9 selesai, kalau
+                                        sekarang yang tayang cuma
+                                        boilerplate Next.js
+      nomor 7  rapikan repo model HF -> boleh kapan saja, TAPI baca
+                                        peringatan HF_SUBFOLDER-nya
 
 [x] 1. Nyalakan Docker Desktop.
        SUDAH SELESAI.
@@ -164,53 +260,95 @@ RINGKASAN ARSITEKTUR
 
 --- NANTI, SAAT MAU GO-LIVE ---
 
-[ ] 3. Buat akun Neon (neon.tech) -> project Postgres ->
-       salin connection string yang POOLED.
-       Tempel ke apps/web/.env.local pada baris DATABASE_URL.
-       JANGAN tempel connection string di chat.
-       Driver berpindah otomatis, tidak ada setting lain yang perlu diubah.
+[x] 3. Akun Neon -> SELESAI 2026-07-31.
+       Project "byte-filter-ai", region AWS US East 1 (sengaja dipilih
+       supaya sepadan dengan region default fungsi Vercel).
+       PostgreSQL 17.10 - cocok persis dengan Docker lokal.
+       Connection string POOLED dipakai (hostname ber-"-pooler").
 
-[ ] 4. Buat HuggingFace Space -> SDK GRADIO, bukan Docker.
+       Sudah diverifikasi lewat query sungguhan:
+         isNeon: true      <- driver HTTP serverless terpilih, bukan TCP
+         4 tabel, 3 index kustom, admin + baris model terisi
 
-       BERUBAH 2026-07-31: HF menjadikan SDK Docker berbayar (butuh PRO).
-       Sudah diverifikasi ke halaman pricing HF dan forum komunitas.
-       Ini persis risiko "tier gratis berubah" yang tercatat di spec.
+       CATATAN: DATABASE_URL di .env.local sudah DIKEMBALIKAN ke lokal
+       (postgresql://bfai:bfai@localhost:5433/bfai). URL Neon disimpan
+       user di luar repo, nanti dipasang sebagai env var di Vercel.
+       Jangan biarkan .env.local menunjuk Neon - seed tahap 11 akan
+       mengotori database produksi.
 
-       Yang kamu lihat di layar: Gradio bisa dipilih tanpa label Paid.
-       KONFIRMASI LAGI saat benar-benar membuat Space - forum menyebut
-       Gradio ikut kena, jadi mungkin berbeda per akun.
+[x] 4. Buat HuggingFace Space -> SELESAI, tapi Space-nya BELUM JALAN.
+       Bagianmu sudah beres; sisanya pekerjaan agent (#13a).
 
-       Rencananya layanan ML dibungkus jadi Gradio Space. Gradio berjalan
-       di atas FastAPI, jadi /health dan /predict bisa dipasang apa adanya.
-       Pembungkusnya BELUM dibuat dan BELUM diuji.
+       Space Antonius38/byte-filter-ai dibuat, SDK Gradio, kode sudah
+       di-push (12 file), Variable ML_DEVICE=cpu dan Secret ML_API_KEY
+       terpasang, token Write dibuat.
 
-       Kalau Gradio ternyata berbayar juga, cadangannya:
-         Google Cloud Run  - gratis dalam kuota, WAJIB pasang kartu,
-                             Dockerfile kita hampir bisa dipakai langsung
-         HF PRO $9/bulan   - tanpa rework sama sekali
-         Render free       - TIDAK layak, RAM 512 MB tidak muat torch
+       HASILNYA: RUNTIME_ERROR
+         "No @spaces.GPU function detected during startup"
 
-       PERTIMBANGKAN mengisi ML_API_KEY. Sekarang kosong - wajar untuk lokal,
-       tapi begitu Space publik endpoint /predict terbuka untuk siapa saja
-       dan kamu yang menanggung komputasinya. Kalau diisi, nilainya harus
-       SAMA di Space dan di Vercel.
+       Yang terkonfirmasi dari layar HF di sepanjang proses ini:
+         Docker SDK          -> berlabel "Paid"
+         Gradio + CPU Basic  -> tooltip HF: "On the free tier, Gradio
+                                Spaces run on ZeroGPU. Subscribe to PRO
+                                for unlocking free cpu-basic flavor"
+         Gradio + ZeroGPU    -> satu-satunya pilihan gratis, DAN ia
+                                menolak start tanpa @spaces.GPU
+
+       Kabar baiknya: build BERHASIL (sampai APP_STARTING), jadi
+       dependensi dan requirements.txt kita sudah terbukti benar di HF.
+       Yang gagal hanya pemeriksaan ZeroGPU.
+
+       Langkah berikutnya ada di HANDOFF.md bagian 1 - ZeroGPU dipakai
+       dengan benar, tapi dipanggil dari browser pengunjung supaya tiap
+       orang membawa kuota GPU-nya sendiri.
+
+       CATATAN: ML_DEVICE=cpu di Space nanti harus DIHAPUS/DIUBAH, karena
+       rencana barunya justru memakai GPU. Dan ML_API_KEY tidak lagi
+       diperlukan untuk jalur browser (lihat nomor 12).
 
 [ ] 5. Buat akun Vercel -> import repo BARU (lihat nomor 11) ->
        root directory: apps/web -> isi environment variable:
          DATABASE_URL     dari Neon (nomor 3)
-         ML_SERVICE_URL   dari HF Space (nomor 4)
+         ML_SERVICE_URL   dari HF Space (nomor 4), HARUS berakhiran /api
+                          contoh: https://<space>.hf.space/api
+                          (Gradio memegang root, FastAPI ada di /api)
          SESSION_SECRET   NILAI BARU, jangan pakai ulang punya lokal
          CRON_SECRET      nilai baru juga
          ML_API_KEY       hanya kalau nomor 4 diisi
        Bangkitkan secret dengan:
          node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
-[ ] 6. CEK SENDIRI halaman pricing Neon, HF Spaces, dan Vercel.
-       Seluruh rencana ini bertumpu pada asumsi ketiganya masih gratis untuk
-       beban sekecil ini. Informasi tier gratis sering berubah dan pengetahuan
-       agent ada batas waktunya. Verifikasi sebelum deploy.
-       Termasuk: apakah cron harian termasuk tier gratis Vercel? Jadwal kita
-       sudah yang paling hemat (sekali sehari, diatur di apps/web/vercel.json).
+[x] 6. Cek pricing Neon dan Vercel -> SELESAI 2026-07-31, dibaca dari
+       dokumentasi resmi masing-masing.
+
+       VERCEL HOBBY
+         durasi function : 300 dtk default = 300 dtk maks (fluid compute)
+                           -> timeout 30 dtk kita muat 10x
+                           -> angka 10s/60s yang beredar hanya untuk
+                              project lama sebelum April 2025
+         cron            : 100 job/project, interval MINIMUM sekali sehari,
+                           presisi per-jam (+-59 menit)
+                           -> "17 3 * * *" kita lolos persis di batasnya
+                           -> ekspresi lebih sering GAGAL saat deploy
+         non-komersial   : YA, Hobby dibatasi "non-commercial, personal use"
+         invocation      : 1 juta/bulan · deploy 100/hari
+         runtime log     : hanya disimpan 1 JAM (Pro 1 hari)
+         PENTING         : Hobby TIDAK BISA terhubung ke repo milik GitHub
+                           organization. Repomu di akun pribadi, jadi aman -
+                           tapi jangan pindahkan repo ke organization.
+
+       NEON FREE
+         0.5 GB storage/project · 100 CU-hours/bulan · 100 project
+         10 branch/project · autoscale sampai 2 CU
+         scale-to-zero setelah 5 menit idle (TETAP, tidak bisa dimatikan)
+         bangun otomatis "a few hundred milliseconds" TANPA klik manual
+           -> alasan memilih Neon di atas Supabase tetap berlaku
+         kalau kuota habis: compute DIJEDA sampai bulan berikutnya
+         tidak ada kebijakan auto-hapus project karena tidak aktif
+
+       KONSEKUENSI: jangan pernah menambahkan polling apa pun yang
+       menyentuh database. Sudah dicek /api/ml/health dan proxy.ts tidak
+       menyentuh DB, jadi banner cold start tahap 9 aman.
 
 
 --- DISARANKAN, BUKAN KEHARUSAN ---
@@ -219,6 +357,9 @@ RINGKASAN ARSITEKTUR
        (huggingface.co/Antonius38/model_ByT5_small_YTcomment)
          - Pindahkan isi folder Model_ByT5_v1/ ke root repo, supaya model bisa
            dipakai dengan cara standar from_pretrained() tanpa subfolder.
+           PERINGATAN: begitu dipindah, layanan ML RUSAK sampai HF_SUBFOLDER
+           diubah jadi kosong di services/ml/main.py. Kabari agent kalau jadi
+           dipindah - satu baris, tapi harus barengan.
          - Hapus "model_byt5_small_(gemini) (1).ipynb". Nama file dengan tanda
            kurung, spasi, "(gemini)" dan "(1)" terlihat seperti file yang tidak
            sengaja ter-upload.
@@ -298,6 +439,35 @@ RINGKASAN ARSITEKTUR
         README bahasa Inggris versi final tetap dijadwalkan tahap 14.
 
 
+[x] 12. ML_API_KEY untuk Space publik -> DIISI. Diputuskan 2026-07-31.
+
+        DIPUTUSKAN ULANG 2026-07-31 (sesi keempat): TETAP DIISI, dan
+        sekarang justru ada gunanya yang jelas.
+
+        Rancangan barunya memakai dua pintu dengan sifat berbeda:
+          API Gradio "predict"  -> dipanggil browser pengunjung.
+                                   TIDAK memakai API key (mustahil -
+                                   kuncinya akan terbaca di browser),
+                                   dan tidak perlu: kuota dipotong dari
+                                   pemanggilnya sendiri.
+          POST /api/predict     -> dipanggil server. Kuotanya dipotong
+                                   dari SPACE, jadi inilah yang justru
+                                   layak dikunci. ML_API_KEY menutup
+                                   pintu ini dari publik.
+        Nilainya harus SAMA di Secret Space dan di env var Vercel.
+
+        Alasan aslinya: begitu Space publik, /predict terbuka untuk siapa
+        saja dan kuota komputasinya jadi tanggunganmu.
+        Kodenya sudah siap di kedua sisi dan sudah diuji lewat HTTP:
+          services/ml/main.py   require_api_key  -> 401 kalau salah/kosong
+          apps/web/src/lib/ml.ts headers()       -> kirim X-API-Key
+        Nilainya harus SAMA di Secret Space dan di env var Vercel.
+        Bangkitkan dengan:
+          node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+        Catatan: /health sengaja TETAP terbuka tanpa key - banner cold start
+        di tahap 9 memakainya sebelum ada sesi apa pun.
+
+
 ===============================================================================
  E. PERINTAH YANG SERING DIPAKAI
 ===============================================================================
@@ -317,6 +487,9 @@ RINGKASAN ARSITEKTUR
 
   Layanan ML (dari services/ml):
     C:\venvs\bfai-ml\Scripts\python.exe -m uvicorn main:app --reload --port 8000
+                                        FastAPI saja, di :8000
+    C:\venvs\bfai-ml\Scripts\python.exe app.py
+                                        + UI Gradio, di :7860 (seperti di Space)
     C:\venvs\bfai-ml\Scripts\python.exe -m pytest
     RUN_MODEL_TESTS=1 ... -m pytest      termasuk inferensi model sungguhan
 

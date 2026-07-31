@@ -16,6 +16,7 @@ yang di-generate. Ini valid karena ByT5 bekerja di tingkat byte, sehingga "judi"
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from dataclasses import dataclass
@@ -74,6 +75,33 @@ class Prediction:
     raw: str
 
 
+def _pilih_device() -> str:
+    """Tentukan device, dengan `ML_DEVICE` sebagai penentu akhir.
+
+    Di HF Spaces ZeroGPU, `torch.cuda.is_available()` sudah ditambal `spaces`
+    menjadi True sejak awal proses, jadi deteksi otomatis mengembalikan "cuda" —
+    dan di sana itu memang jawaban yang benar. Tensor yang dibuat di proses utama
+    hanya emulasi, tapi `@spaces.GPU` memindahkannya ke GPU sungguhan sebelum
+    dipakai (lihat `infer()` di main.py).
+
+    Karena itu `ML_DEVICE=cpu` **tidak boleh dipasang di Space ZeroGPU**: model
+    akan tetap di CPU sementara kuota GPU tetap terpotong setiap panggilan —
+    membayar tanpa mendapat apa pun. Env ini tetap ada untuk memaksa CPU di
+    tempat lain (mis. mesin dev bergrafis, atau Cloud Run tanpa GPU).
+    """
+    dipaksa = os.getenv("ML_DEVICE", "").strip()
+    if dipaksa:
+        if dipaksa != "cuda" and os.getenv("SPACES_ZERO_GPU"):
+            logger.warning(
+                "ML_DEVICE=%s dipasang di Space ZeroGPU. Model akan berjalan di "
+                "CPU di dalam worker GPU: kuota tetap terpotong, kecepatannya "
+                "tidak. Hapus variabel ini dari setting Space.",
+                dipaksa,
+            )
+        return dipaksa
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
 class Predictor:
     """Membungkus model + tokenizer, dengan pemuatan di latar belakang.
 
@@ -89,7 +117,7 @@ class Predictor:
         # bernama sama dengan model_id (mis. "Model_ByT5_v1/config.json").
         # Tanpa subfolder, from_pretrained() gagal dengan "Unrecognized model".
         self.subfolder = subfolder
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = _pilih_device()
 
         self._model = None
         self._tokenizer = None

@@ -1,10 +1,17 @@
-# Wheel CPU-only: image jauh lebih kecil dan HF Spaces gratis memang tanpa GPU.
---extra-index-url https://download.pytorch.org/whl/cpu
-
 fastapi>=0.115
 uvicorn[standard]>=0.32
 pydantic>=2.9
-torch>=2.4,<3
+
+# Wheel CPU-only TIDAK dipakai di sini lagi.
+# Sampai 2026-07-31 file ini diawali `--extra-index-url .../whl/cpu`. Baris itu
+# membuat pip memilih build `+cpu` (versi lokal seperti 2.8.0+cpu menang atas
+# 2.8.0 dalam perbandingan versi PEP 440), dan build itu tidak punya CUDA sama
+# sekali — mustahil dipakai di ZeroGPU. Jalur Docker/Cloud Run yang memang tanpa
+# GPU memasang index itu sendiri, lihat Dockerfile.
+#
+# Batas bawah 2.8 datang dari syarat hardware ZeroGPU, bukan dari kode kita.
+# Kalau suatu saat ZeroGPU menolak versi yang terpasang, pin persis di sini.
+torch>=2.8,<3
 
 # Dipin ke jalur 4.x secara sengaja.
 # Metrik yang dilaporkan (accuracy 0.99701) diukur dengan transformers 4.x.
@@ -12,3 +19,17 @@ torch>=2.4,<3
 # tokenizer"), dan jalur generate() berubah — prediksinya bisa menyimpang dari
 # angka yang tercatat di skripsi. Naikkan hanya setelah metriknya diukur ulang.
 transformers>=4.44,<5
+
+# Dibutuhkan hanya oleh app.py — pembungkus untuk HF Spaces SDK gradio.
+# Tidak disentuh main.py, jadi deploy FastAPI murni (Cloud Run / Dockerfile)
+# tetap jalan tanpa paket ini.
+#
+# Dipin ke <6 karena `theme=` pada konstruktor gr.Blocks dihapus di Gradio 6.
+# Versinya harus cocok dengan `sdk_version` di frontmatter README.md.
+gradio>=5.50,<6
+
+# Dekorator @spaces.GPU: syarat mutlak agar Space ZeroGPU mau start.
+# Di luar ZeroGPU paket ini tidak melakukan apa-apa (dekoratornya mengembalikan
+# fungsi aslinya), jadi ia aman ikut terpasang di lingkungan lokal maupun di
+# image Docker.
+spaces>=0.50,<1

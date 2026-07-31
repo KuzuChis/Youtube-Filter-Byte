@@ -11,8 +11,14 @@ ENV HOME=/home/user \
 WORKDIR /app
 
 COPY --chown=user:user requirements.txt ./
+# `--extra-index-url` CPU dipasang di sini, bukan di requirements.txt: jalur ini
+# memang tanpa GPU, sementara requirements.txt dipakai bersama Space ZeroGPU
+# yang justru butuh build CUDA. Tanpa index ini, image membengkak beberapa GB
+# oleh runtime CUDA yang tidak akan pernah dipakai.
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+    && pip install --no-cache-dir \
+       --extra-index-url https://download.pytorch.org/whl/cpu \
+       -r requirements.txt
 
 # Model diunduh saat build, bukan saat startup.
 # Ini menukar image yang lebih besar (±1.1 GB) dengan cold start yang jauh lebih
