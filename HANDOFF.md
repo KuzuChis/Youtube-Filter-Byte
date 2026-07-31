@@ -3,6 +3,41 @@
 **Untuk:** agent berikutnya yang melanjutkan project ini
 **Dari:** sesi 2026-07-30, diperbarui sesi 2026-07-31
 
+---
+
+## MULAI DARI SINI
+
+**Pekerjaan berikutnya: tahap 9 — UI watch page.** Seluruh endpoint yang
+dibutuhkannya sudah jadi dan sudah diuji. Rinciannya di §7.
+
+Enam hal yang akan menggigit kalau kamu tidak tahu. Baca ini dulu; sisanya
+boleh menyusul.
+
+1. **Modelnya memakai jalan pintas, dan ini menentukan banyak keputusan.**
+   Satu huruf kapital di awal kalimat membalik keputusannya untuk teks apa pun.
+   Angka 99.7% tidak berlaku pada komentar yang diketik orang sungguhan. **§4.3b.**
+2. **Ini bukan Next.js yang mungkin kamu ingat.** `middleware.ts` sudah jadi
+   `proxy.ts`, `cookies()` cuma async, `params` sekarang Promise. Baca dokumen
+   di `apps/web/node_modules/next/dist/docs/`, jangan mengandalkan ingatan. **§4.5.**
+3. **Kalau semua route `/api/*` tiba-tiba 404** — termasuk yang kemarin jalan —
+   itu cache `.next` basi, bukan kodenya. `rm -rf apps/web/.next`. **§4.7b.**
+4. **Server Component memanggil `db/queries.ts` langsung**, jangan `fetch` ke
+   route handler sendiri. Keduanya di proses yang sama.
+5. **Standar project ini: jalankan, jangan cuma tulis.** Tiap klaim "selesai" di
+   §3 punya bukti dari HTTP sungguhan dengan Postgres dan model nyata. Jangan
+   turunkan standarnya — dan jangan mengaku terverifikasi untuk yang cuma ditulis.
+6. **`cd` di Bash bertahan antar perintah, dan `cmd | tail` mengembalikan exit
+   code `tail`.** Dua-duanya sudah pernah menghasilkan laporan "lolos" palsu di
+   project ini. Pakai path absolut, redirect ke file. **§4.9.**
+
+**Rencana deploy layanan ML berubah 2026-07-31** — HF Spaces menjadikan SDK
+Docker berbayar. Kalau kamu mengerjakan tahap 13, baca bagian bertanda ⚠️ di §7
+lebih dulu; `Dockerfile` yang ada bukan lagi jalur utama.
+
+Perintah verifikasi (dari `apps/web`): `npm test`, `npm run typecheck`.
+Dari `services/ml`: `RUN_MODEL_TESTS=1 pytest`.
+Keadaan terakhir yang terukur: **tsc bersih · 54 vitest · 40 pytest**, semuanya exit 0.
+
 ## Susunan git — baca ini dulu, berubah 2026-07-31
 
 | | |
@@ -602,11 +637,18 @@ Yang harus dicek saat mengerjakannya:
 | **HF PRO** | $9/bulan | **Nol** — rencana Docker semula jalan apa adanya |
 | ~~Render free~~ | Gratis | **Tidak layak**: RAM 512 MB, torch + ByT5 hampir pasti tidak muat |
 
-### Tahap 12–14
+### Tahap 12 & 14
 
-E2E Playwright (satu alur kritis: kirim komentar judol → tidak muncul publik →
-nyalakan Moderator's View → muncul kartu merah berskor), lalu deploy, lalu
-README bahasa Inggris.
+**12 — E2E Playwright.** Satu alur kritis saja: buka watch page → kirim komentar
+judol → tidak muncul di daftar publik → nyalakan Moderator's View → muncul
+sebagai kartu merah berskor.
+
+**14 — README bahasa Inggris + screenshot.** README akar sudah ditulis ulang
+2026-07-31 (sebelumnya masih README skripsi Streamlit, menyesatkan di halaman
+depan repo portfolio). Yang sekarang ada versi sementara bertanda *work in
+progress*; tahap 14 menggantinya dengan versi final beserta screenshot dan
+tautan demo. Isinya sudah memuat temuan shortcut learning — jangan dihapus saat
+menulis ulang, itu bagian terkuatnya.
 
 ---
 

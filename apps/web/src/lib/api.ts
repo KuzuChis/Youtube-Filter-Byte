@@ -3,7 +3,7 @@
  *
  * Modul ini sengaja **tanpa impor apa pun** — tidak ada database, tidak ada
  * `jose`. Dengan begitu ia bisa diuji tanpa menyalakan Postgres, dan pelajaran
- * dari session-cookies.ts (spec §4.6) tidak terulang. Penjaga yang butuh
+ * dari session-cookies.ts (HANDOFF.md §4.6) tidak terulang. Penjaga yang butuh
  * database ada di guards.ts.
  */
 
