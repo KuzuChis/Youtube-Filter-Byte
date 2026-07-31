@@ -257,18 +257,27 @@ RINGKASAN ARSITEKTUR
         Dihitung dari tabel comments 1 jam terakhir, bukan dari memori
         proses (di Vercel tiap request bisa jatuh ke instance berbeda).
 
-[x] 11. Strategi repo -> REPO BARU khusus portfolio.
-        Repo lama tetap jadi repo skripsi, tidak disentuh.
-        Branch ini nanti di-push sebagai main di repo baru; riwayat commit
-        ikut terbawa. Kalau mau riwayat bersih dari nol, bilang saja.
-        Repo barunya perlu kamu buat sendiri di GitHub - lihat nomor 12.
+[x] 11. Strategi repo -> REPO BARU khusus portfolio. SELESAI 2026-07-31.
+        https://github.com/KuzuChis/Youtube-Filter-Byte
+        Riwayat dimulai dari nol atas pilihanmu: satu commit awal bersih,
+        riwayat skripsi tidak ikut.
 
+        SUSUNAN GIT SEKARANG - penting untuk sesi berikutnya:
+          branch kerja  : main            -> origin (repo portfolio)
+          remote origin : Youtube-Filter-Byte.git
+          remote skripsi: yt-comment-filter-ai.git (repo lama, tidak disentuh)
+          branch arsip  : redesign/portfolio-nextjs (14 commit riwayat penuh,
+                          LOKAL saja, akarnya beda dari main - jangan di-merge)
+          branch lama   : skripsi-main -> skripsi/main
 
---- KEPUTUSAN YANG MASIH MENUNGGU ---
+        Sebelum push pertama sudah diperiksa: tidak ada .env yang pernah
+        masuk riwayat, tidak ada token, tidak ada bobot model. Tiga pola
+        yang tersaring semuanya placeholder localhost.
 
-[ ] 12. Buat repo GitHub baru untuk portfolio, lalu izinkan push.
-        Belum ada yang di-push. Tidak akan di-push tanpa permintaanmu.
-        Ini juga prasyarat Vercel (nomor 5).
+        Dirapikan sekalian: README akar diganti (sebelumnya masih README
+        skripsi Streamlit - menyesatkan di halaman depan repo portfolio),
+        "list video yt.txt" dipindah ke docs/daftar-video-youtube.txt.
+        README bahasa Inggris versi final tetap dijadwalkan tahap 14.
 
 
 ===============================================================================

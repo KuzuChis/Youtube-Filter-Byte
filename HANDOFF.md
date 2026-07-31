@@ -2,7 +2,22 @@
 
 **Untuk:** agent berikutnya yang melanjutkan project ini
 **Dari:** sesi 2026-07-30, diperbarui sesi 2026-07-31
-**Branch:** `redesign/portfolio-nextjs` — 9 commit, **belum di-push**. `main` masih berisi skripsi asli.
+
+## Susunan git — baca ini dulu, berubah 2026-07-31
+
+| | |
+|---|---|
+| **Branch kerja** | `main` → `origin` |
+| `origin` | https://github.com/KuzuChis/Youtube-Filter-Byte (repo portfolio, **baru**) |
+| `skripsi` | https://github.com/KuzuChis/yt-comment-filter-ai (repo skripsi lama, jangan disentuh) |
+| `redesign/portfolio-nextjs` | arsip riwayat penuh 14 commit, **lokal saja** |
+| `skripsi-main` | melacak `skripsi/main` |
+
+Repo portfolio dimulai dari nol atas pilihan user: satu commit awal bersih,
+riwayat skripsi tidak ikut. Karena itu `redesign/portfolio-nextjs` punya akar
+yang **berbeda** dari `main` — jangan pernah di-merge, ia hanya arsip.
+
+Kerjakan semuanya di `main` dan push seperti biasa.
 
 Baca ini sampai habis sebelum menyentuh kode. Ada beberapa jebakan yang sudah
 memakan waktu di sesi ini dan tidak akan terlihat dari membaca kode saja.
