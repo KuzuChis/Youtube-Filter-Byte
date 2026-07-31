@@ -34,9 +34,20 @@ tidak bisa mencoba modelnya kehilangan intinya. Jangan tawarkan lagi.
 | **Layanan ML** | ✅ **hidup di ZeroGPU**, inferensi GPU 33 ms terverifikasi |
 | Space `Antonius38/byte-filter-ai` | `RUNNING` di `zero-a10g`, commit `8bcdb41` |
 
-**Blocker #13a selesai.** Tahap 9 boleh dimulai. Satu batasan produk baru yang
-harus dibawa ke tahap 9: pengunjung anonim hanya dapat **sekitar 5 inferensi
-per hari** — lihat §1.5.
+**Blocker #13a selesai.** Tahap 9 boleh dimulai.
+
+## Mulai dari mana
+
+1. Baca **§9.0 — error handling**. Itu permintaan langsung user di sesi keempat
+   dan mengikat: batas kuota harian harus jadi peringatan yang jelas, tidak
+   boleh ada galat yang tidak di-toast, tidak boleh ada infinite loop, dan galat
+   yang belum ditangani tetap ditampilkan apa adanya. Kerjakan **bersama**
+   tahap 9, jangan ditunda jadi pekerjaan rapi-rapi belakangan.
+2. Lalu §1.5 dan §1.6 — batasan kuota dan kontrak pemanggilan Space.
+3. Baru §9 tahap 9.
+
+Satu batasan produk yang mewarnai semuanya: pengunjung anonim hanya dapat
+**sekitar 5 inferensi per hari**.
 
 ---
 
@@ -572,7 +583,65 @@ handler sendiri — keduanya di proses yang sama.
 
 ---
 
-# 9. Tahap berikutnya — SETELAH ML beres
+# 9. Tahap berikutnya — ML sudah beres, mulai dari sini
+
+### ⚠️ Tahap 9.0 — Error handling. Kerjakan ini sebagai bagian tahap 9, bukan sesudahnya.
+
+**Instruksi user, 2026-07-31 (sesi keempat), dan ini permintaan langsung:**
+
+> "jika sudah mencapai batas perhari berikan warning jika error inferensinya ada,
+> saya ingin error handlingnya ditangani dengan baik, jangan sampai ada infinite
+> loop, atau error yang tidak di toast, jika tidak ada error handling untuk kode
+> itu, tampilkan saja error beserta deskripsinya, itu lebih baik dari pada diam
+> saja di satu page"
+
+Empat aturan yang lahir dari situ, dan semuanya mengikat:
+
+1. **Batas kuota harian harus jadi peringatan yang jelas**, bukan kegagalan
+   anonim. Pengunjung anonim habis setelah ±5 inferensi (§1.5), jadi ini bukan
+   kasus langka — ini yang akan dilihat orang kedua atau ketiga yang mencoba
+   dari jaringan yang sama. Pesan aslinya sudah menawarkan jalan keluar
+   ("Authenticate with a Hugging Face token for more quota"); **teruskan
+   maksudnya**, jangan diganti "terjadi kesalahan".
+2. **Tidak boleh ada galat yang tidak muncul di toast.** Setiap jalur yang bisa
+   gagal harus berujung pada sesuatu yang terlihat pengunjung.
+3. **Tidak boleh ada infinite loop.** Yang paling mengancam di sini: retry
+   otomatis saat kuota habis (tidak akan pernah berhasil hari itu juga), dan
+   polling `/api/ml/health` untuk banner cold start. Beri batas percobaan, dan
+   **jangan retry untuk galat kuota sama sekali** — itu bukan kegagalan
+   sementara dalam hitungan detik.
+4. **Galat yang belum ditangani tetap ditampilkan apa adanya**, lengkap dengan
+   keterangannya. Halaman yang diam adalah kegagalan yang lebih buruk daripada
+   pesan yang jelek. Jangan ada `catch` yang menelan.
+
+**Yang sudah diketahui dan memudahkan pekerjaan ini:**
+
+Pesan galat yang mungkin datang dari ZeroGPU (dibaca dari `spaces/zero/client.py`,
+dua yang pertama sudah dilihat sungguhan di Space):
+
+| Pesan | Artinya |
+|---|---|
+| `You have exceeded your ZeroGPU runs limit…` | jatah pemanggil habis |
+| `You have exceeded your … quota (Ns requested vs. Ms left). Try again in …` | jatah pemanggil habis, dengan waktu tunggu |
+| `Space app has reached its GPU limit.` | jatah **Space** habis — muncul kalau dipanggil tanpa token |
+| `No GPU was available` / `…after 60s` | tidak ada GPU bebas, ini memang sementara |
+| `ZeroGPU worker error` | worker gagal |
+
+**Jebakan transport yang wajib dihindari:** endpoint `/gradio_api/call/…`
+**membuang isi galat** — yang sampai hanya `event: error` dengan `data: null`,
+sudah terbukti di Space. Pakai **`@gradio/client`**, yang lewat `/queue/data`
+dan membawa pesannya utuh. Kalau tidak, aturan 1, 2, dan 4 di atas mustahil
+dipenuhi.
+
+**Ide yang sempat dicoba lalu dibatalkan, silakan dipertimbangkan ulang:** buat
+`prediksi()` di `app.py` **mengembalikan** `{"error": {"kode", "pesan"}}`
+sebagai data biasa alih-alih mengangkat exception. Pesannya jadi selamat lewat
+transport mana pun, termasuk yang membuang galat, dan sisi web bisa memilih
+perlakuan lewat `kode` (`validasi` / `model` / `kuota` / `gpu` / `lain`) tanpa
+mencocokkan teks. Sempat ditulis dan diuji lokal — bentuk sukses tidak berubah,
+galat validasi lewat `/call/` berubah dari `null` jadi pesan lengkap. Dibatalkan
+hanya karena di luar cakupan sesi itu, bukan karena gagal. Handler UI Gradio
+tetap perlu `raise gr.Error` supaya halaman Space sendiri tetap punya toast.
 
 ### Tahap 9 — UI watch page (bintang utama)
 
@@ -589,7 +658,14 @@ palet YouTube ada di spec §7.
 
 Banner cold start: cek `/api/ml/health`; kalau `model_loaded` false, tampilkan
 pesan dan **nonaktifkan input** — kalau tidak, pengunjung kehilangan ketikannya.
-**Membaca komentar tidak boleh bergantung pada layanan ML.**
+**Membaca komentar tidak boleh bergantung pada layanan ML.** Kalau pengecekan
+itu dibuat berulang, baca aturan 3 di §9.0 lebih dulu — dan ingat catatan Neon
+di §4: jangan ada polling yang menyentuh database.
+
+Alur composer, sesudah §1: browser memanggil API Gradio Space **langsung**
+(`@gradio/client`, endpoint `predict`, argumen `teks`), lalu mengirim hasilnya
+ke `POST /api/comments`. Trade-off integritasnya sudah dicatat di §1 — browser
+yang melaporkan labelnya sendiri, dan itu bisa dipalsukan.
 
 Mockup yang disetujui ada di `.superpowers/brainstorm/*/content/*.html` (gitignored).
 

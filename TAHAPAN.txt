@@ -182,6 +182,19 @@ RINGKASAN ARSITEKTUR
           - container lama tetap melayani selama rebuild (RUNNING_BUILDING),
             jadi mengecek terlalu cepat menguji versi sebelumnya.
 
+[ ] 9.0 ERROR HANDLING  <- bagian dari tahap 9, bukan pekerjaan sesudahnya
+        Permintaan langsung user 2026-07-31 (sesi keempat):
+          - batas kuota harian HARUS jadi warning yang jelas, bukan
+            kegagalan tanpa sebab (anonim habis setelah ~5 inferensi)
+          - tidak boleh ada galat yang tidak muncul di toast
+          - tidak boleh ada infinite loop (retry saat kuota habis, dan
+            polling /api/ml/health untuk banner cold start)
+          - galat yang belum ditangani TETAP ditampilkan apa adanya
+            beserta deskripsinya; halaman yang diam lebih buruk
+        Daftar pesan galat ZeroGPU, jebakan transport /gradio_api/call
+        yang membuang isi galat, dan satu ide rancangan yang sempat
+        diuji lalu dibatalkan: HANDOFF.md bagian 9.0.
+
 [ ] 9.  UI WATCH PAGE  <- bintang utama, SUDAH TIDAK TERHAMBAT
         Player YouTube, sidebar rekomendasi bisa diklik, kolom komentar,
         Moderator's View (mati = baris abu-abu ala YouTube, nyala = kartu
