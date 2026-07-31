@@ -170,12 +170,30 @@ RINGKASAN ARSITEKTUR
        JANGAN tempel connection string di chat.
        Driver berpindah otomatis, tidak ada setting lain yang perlu diubah.
 
-[ ] 4. Buat HuggingFace Space, SDK: Docker -> deploy isi services/ml/
-       Kartu Space sudah disiapkan di services/ml/README.md.
+[ ] 4. Buat HuggingFace Space -> SDK GRADIO, bukan Docker.
+
+       BERUBAH 2026-07-31: HF menjadikan SDK Docker berbayar (butuh PRO).
+       Sudah diverifikasi ke halaman pricing HF dan forum komunitas.
+       Ini persis risiko "tier gratis berubah" yang tercatat di spec.
+
+       Yang kamu lihat di layar: Gradio bisa dipilih tanpa label Paid.
+       KONFIRMASI LAGI saat benar-benar membuat Space - forum menyebut
+       Gradio ikut kena, jadi mungkin berbeda per akun.
+
+       Rencananya layanan ML dibungkus jadi Gradio Space. Gradio berjalan
+       di atas FastAPI, jadi /health dan /predict bisa dipasang apa adanya.
+       Pembungkusnya BELUM dibuat dan BELUM diuji.
+
+       Kalau Gradio ternyata berbayar juga, cadangannya:
+         Google Cloud Run  - gratis dalam kuota, WAJIB pasang kartu,
+                             Dockerfile kita hampir bisa dipakai langsung
+         HF PRO $9/bulan   - tanpa rework sama sekali
+         Render free       - TIDAK layak, RAM 512 MB tidak muat torch
+
        PERTIMBANGKAN mengisi ML_API_KEY. Sekarang kosong - wajar untuk lokal,
        tapi begitu Space publik endpoint /predict terbuka untuk siapa saja
        dan kamu yang menanggung komputasinya. Kalau diisi, nilainya harus
-       SAMA di HF Space dan di Vercel.
+       SAMA di Space dan di Vercel.
 
 [ ] 5. Buat akun Vercel -> import repo BARU (lihat nomor 11) ->
        root directory: apps/web -> isi environment variable:

@@ -369,6 +369,27 @@ Terkait: `cmd | tail` mengembalikan exit code `tail`, bukan `cmd`. Pakai
 | Layanan ML dev | `localhost:8000` |
 | `.env.local` | Sudah dibuat di `apps/web/`, secret acak sudah terisi, gitignored |
 
+### Kalau melanjutkan dari mesin lain (Claude Code web / HP / laptop lain)
+
+Repo sudah lengkap di GitHub, jadi **kode dan dokumen bisa dikerjakan dari mana
+saja**. Yang **tidak** ikut pindah:
+
+| | Sebabnya |
+|---|---|
+| Postgres di `localhost:5433` | container Docker lokal |
+| Model ByT5 sungguhan | venv di `C:\venvs\bfai-ml`, di luar repo |
+| `.env.local` | gitignored — semua secret ada di sana |
+
+Akibatnya di lingkungan cloud kamu **tidak bisa** menjalankan verifikasi lewat
+HTTP dengan database dan model nyata — dan itulah standar yang dipakai seluruh
+project ini (lihat tabel bukti di §3). Merancang, menulis kode, dan memperbarui
+dokumen tetap bisa; **jangan mengaku "terverifikasi" untuk apa pun yang hanya
+ditulis tanpa dijalankan.**
+
+Untuk menghidupkan ulang lingkungan penuh di mesin baru: `docker compose up -d`,
+buat `.env.local` dari `.env.example`, `npm ci`, `npm run db:migrate`,
+`npm run db:seed`, lalu venv Python terpisah untuk `services/ml/`.
+
 **Status saat handoff:** container `bfai-postgres` **masih berjalan**. Isinya
 sudah dibersihkan dari data uji tahap 8 — tersisa user `admin` dan baris model;
 tabel `videos` dan `comments` kosong, siap untuk seed tahap 11.
@@ -541,6 +562,46 @@ Aturan seed komentar:
 
 Cron sudah jadi dan teruji di tahap 8 — tinggal dipakai, tidak perlu ditulis lagi.
 
+### ⚠️ Tahap 13 — rencana deploy layanan ML BERUBAH (2026-07-31)
+
+**HuggingFace mengubah kebijakan tier gratisnya.** SDK **Docker** — yang selama
+ini jadi dasar seluruh rencana — sekarang **berbayar** (butuh PRO untuk akun
+personal). Diverifikasi langsung ke halaman pricing HF dan forum komunitas,
+bukan dari ingatan; ada keluhan komunitas resmi soal perubahan ini.
+
+Ini persis risiko yang tercatat di spec §12 *"tier gratis berubah sewaktu-waktu"*.
+`services/ml/Dockerfile` **tidak terbuang** — ia tetap dipakai kalau nanti pindah
+ke Cloud Run atau HF PRO.
+
+**Yang dilihat user di layar (2026-07-31):** SDK **Gradio bisa dipilih tanpa
+label Paid**, sementara Docker berlabel Paid. Forum HF menyebut keduanya kena,
+jadi **ini perlu dikonfirmasi ulang saat benar-benar membuat Space** — mungkin
+berbeda per akun atau kebijakannya masih bergerak.
+
+**Rencana yang dipilih: bungkus layanan ML sebagai Gradio SDK Space.**
+
+Yang membuat ini masuk akal: Gradio berjalan **di atas FastAPI**. Aplikasi
+Gradio punya atribut `.app` berisi instance FastAPI-nya, sehingga `/health` dan
+`/predict` yang sudah ada bisa dipasang apa adanya tanpa ditulis ulang. Bonusnya
+halaman Space-nya sendiri jadi UI demo gratis.
+
+**Belum diverifikasi sama sekali** — ini rencana, bukan sesuatu yang sudah jalan.
+Yang harus dicek saat mengerjakannya:
+- apakah `main.py` bisa dipakai ulang utuh, atau perlu `app.py` pembungkus
+- apakah HF Spaces Gradio mengizinkan route FastAPI kustom di root
+- port: Gradio Space memakai 7860, sama seperti rencana Docker
+- model 1.1 GB diunduh saat runtime (bukan saat build seperti di Dockerfile),
+  jadi **cold start akan lebih lama** dari perkiraan ±40 detik. Banner cold start
+  di tahap 9 jadi makin penting.
+
+**Kalau ternyata Gradio juga berbayar**, urutan cadangannya:
+
+| Opsi | Ongkos | Rework |
+|---|---|---|
+| **Google Cloud Run** | Gratis dalam kuota (2 juta request/bulan), **wajib pasang kartu** | Kecil — Dockerfile hampir bisa dipakai langsung, tinggal ubah port |
+| **HF PRO** | $9/bulan | **Nol** — rencana Docker semula jalan apa adanya |
+| ~~Render free~~ | Gratis | **Tidak layak**: RAM 512 MB, torch + ByT5 hampir pasti tidak muat |
+
 ### Tahap 12–14
 
 E2E Playwright (satu alur kritis: kirim komentar judol → tidak muncul publik →
@@ -560,9 +621,10 @@ Detail lengkap ada di `TAHAPAN.txt` bagian D. Ringkasnya:
 | Putuskan normalisasi huruf kecil | ✅ **tidak dinormalisasi**, kelemahan dipajang (§4.3b) |
 | Putuskan rate limit | ✅ **10/jam per tamu**, sudah diimplementasikan |
 | Putuskan strategi repo | ✅ **repo baru khusus portfolio** |
-| Buat repo GitHub baru + izin push | ⬜ **belum** — prasyarat Vercel |
+| Buat repo GitHub baru + izin push | ✅ selesai — lihat susunan git di atas |
+| Cek pricing HF Spaces | ✅ **Docker jadi berbayar** — rencana berubah, lihat tahap 13 |
 | Akun **Neon** → `DATABASE_URL` | ⬜ belum |
-| **HF Space** (SDK Docker) untuk `services/ml/` | ⬜ belum |
+| **HF Space** — sekarang lewat **SDK Gradio**, bukan Docker | ⬜ belum |
 | Akun **Vercel**, root dir `apps/web` | ⬜ belum |
 | Cek sendiri halaman pricing ketiganya | ⬜ belum |
 | Rapikan repo model HF (disarankan) | ⬜ belum |
@@ -577,11 +639,14 @@ riwayat commit ikut terbawa.
 
 Jujur soal batas pengetahuan sesi ini:
 
-- **Tier gratis Neon / HF Spaces / Vercel belum dicek ulang.** Seluruh rencana
-  bertumpu pada asumsi ketiganya gratis untuk beban sekecil ini. Informasi ini
-  punya batas waktu. User sudah diminta memverifikasi sendiri.
+- **HF Spaces sudah dicek: Docker SDK berbayar.** Rencana berubah ke Gradio SDK,
+  tapi itu pun belum dicoba. Lihat tahap 13. **Neon dan Vercel belum dicek** —
+  jangan asumsikan keduanya masih gratis, pelajaran dari HF baru saja terjadi.
 - **Dockerfile layanan ML belum pernah di-build.** Ia menarik model saat build;
-  ini belum dijalankan sekali pun. Kemungkinan gagal saat pertama dicoba.
+  ini belum dijalankan sekali pun. Sekarang jadi jalur cadangan (Cloud Run /
+  HF PRO), bukan jalur utama.
+- **Pembungkus Gradio belum ada dan belum diuji.** Dugaan bahwa route FastAPI
+  bisa dipasang di Gradio Space masuk akal secara teknis, tapi tetap dugaan.
 - **Angka cold start ±40 detik adalah perkiraan**, belum diukur di HF Spaces.
 - **Latensi inferensi**: 0.4–2.4 detik terukur di CPU lokal. HF Spaces gratis
   bisa berbeda.
