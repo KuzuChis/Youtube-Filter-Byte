@@ -153,6 +153,16 @@ export async function listModels(): Promise<Model[]> {
   return db.select().from(models).orderBy(desc(models.isActive), asc(models.id));
 }
 
+/**
+ * Hanya id-nya, untuk menyaring `modelId` yang dilaporkan browser sebelum ia
+ * menyentuh foreign key `comments.model_id`. Tabelnya sengaja kecil — satu
+ * baris per model yang pernah dipakai — jadi query ini murah.
+ */
+export async function knownModelIds(): Promise<string[]> {
+  const rows = await db.select({ id: models.id }).from(models);
+  return rows.map((row) => row.id);
+}
+
 export async function getActiveModel(): Promise<Model | null> {
   const [row] = await db
     .select()

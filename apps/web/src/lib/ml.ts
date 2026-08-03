@@ -1,8 +1,23 @@
 /**
- * Klien untuk layanan inferensi (services/ml).
+ * Klien untuk layanan inferensi (services/ml), **jalur server saja**.
  *
- * Hanya dipanggil dari sisi server. ML_SERVICE_URL tidak pernah sampai ke browser,
- * sehingga tidak ada masalah CORS dan endpoint inferensi tidak terekspos langsung.
+ * Batas pemakaiannya menyempit sejak sesi keempat, dan ini penting: `predict()`
+ * di bawah memanggil Space tanpa `X-IP-Token`, sehingga kuota yang terpotong
+ * adalah kuota **Space** — satu jatah untuk seluruh dunia. Itu dapat diterima
+ * untuk pemakaian sesekali oleh satu orang, tidak untuk pengunjung.
+ *
+ * Boleh dipakai:  admin Check Text, skrip seed (tahap 11).
+ * Jangan dipakai: jalur komentar pengunjung. Composer memanggil API Gradio
+ *                 langsung dari browser supaya tiap pengunjung membawa jatahnya
+ *                 sendiri, lalu melaporkan hasilnya ke POST /api/comments.
+ *                 Alasan lengkapnya di HANDOFF §1.
+ *
+ * `checkHealth()` tidak punya batasan itu — ia tidak menyentuh GPU sama sekali,
+ * dan memang dipakai banner cold start lewat GET /api/ml/health.
+ *
+ * ML_SERVICE_URL tetap tidak pernah sampai ke browser. Di produksi ia **harus
+ * berakhiran `/api`**: di Space, Gradio yang memegang root dan FastAPI ini
+ * dipasang sebagai sub-aplikasi di sana.
  */
 
 export interface MlHealth {

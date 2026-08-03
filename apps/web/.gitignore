@@ -32,6 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...dan ini yang di-opt-in. .env.example tidak berisi rahasia apa pun — ia
+# dokumentasi, dan README menyuruh `cp .env.example .env.local`. Tanpa baris ini
+# `.env*` di atas ikut menelannya, sehingga siapa pun yang meng-clone repo
+# menemui instruksi yang mustahil dijalankan.
+!.env.example
 
 # vercel
 .vercel
