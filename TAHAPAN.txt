@@ -182,6 +182,35 @@ RINGKASAN ARSITEKTUR
           - container lama tetap melayani selama rebuild (RUNNING_BUILDING),
             jadi mengecek terlalu cepat menguji versi sebelumnya.
 
+[x] 8b. BACKEND MENYUSUL ARSITEKTUR BARU  <- SELESAI 2026-08-03 (sesi kelima)
+        Sesi keempat memindahkan arsitektur ML, tapi kodenya belum ikut.
+        Sekarang sudah:
+          POST /api/comments tidak lagi memanggil model sendiri; ia menerima
+            laporan inferensi dari browser. Bentuk lama memotong kuota SPACE
+            (satu jatah untuk seluruh dunia) - persis keruntuhan yang seluruh
+            rancangan ZeroGPU dibuat untuk menghindarinya.
+          GET /api/comments/quota - preflight, supaya tamu yang sudah kena
+            batas tidak membakar satu run ZeroGPU hanya untuk menerima 429.
+          lib/prediction.ts menyaring laporan browser. Yang paling penting:
+            modelId karangan dibuang jadi null sebelum menyentuh foreign key -
+            tanpa itu satu nilai ngawur jadi 500 tanpa isi yang bisa di-toast.
+          @gradio/client terpasang; .env.example akhirnya dilacak git.
+
+        DIVERIFIKASI: seluruh 13 route handler disapu lewat HTTP dengan
+        Postgres dan model sungguhan. 82 vitest, tsc bersih.
+        Commit bef7f15 dan 9f7b7bd, belum di-push.
+
+[x] 9.spec  SPEC TAHAP 9  <- SELESAI 2026-08-03, disetujui user per bagian
+        docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md
+        Menggantikan alur composer di §8 spec 2026-07-30.
+        Keputusan yang diambil:
+          - seed VIDEO ditarik ke tahap 9 (murah, tanpa ML);
+            seed KOMENTAR tetap tahap 11
+          - preferensi Moderator's View pindah ke cookie bfai_reveal, bukan
+            localStorage - kontrak reveal menuntut SERVER tahu sebelum render
+          - sonner untuk toast, karena §9.0 menjadikannya penopang
+          - catatan kuota ±5/hari ditampilkan ringan di muka
+
 [ ] 9.0 ERROR HANDLING  <- bagian dari tahap 9, bukan pekerjaan sesudahnya
         Permintaan langsung user 2026-07-31 (sesi keempat):
           - batas kuota harian HARUS jadi warning yang jelas, bukan
@@ -242,9 +271,20 @@ RINGKASAN ARSITEKTUR
      (butuh akun, keputusan, atau aplikasi GUI - tidak bisa dikerjakan agent)
 ===============================================================================
 
---- SEKARANG (diperbarui 2026-07-31, sesi keempat) ---
-    TIDAK ADA yang menunggu kamu. ML_DEVICE sudah kamu hapus, Space sudah
-    hidup, dan blocker #13a lepas.
+--- SEKARANG (diperbarui 2026-08-03, sesi kelima) ---
+    SATU HAL MENUNGGU KAMU: exclusion Kaspersky untuk Docker.
+
+    Docker sekarang cuma jalan selama proteksi Kaspersky di-pause, dan itu
+    sementara - begitu proteksi menyala lagi, Docker gagal start dan
+    pengembangan lokal berhenti. Perlu exclusion tetap untuk:
+      %LOCALAPPDATA%\Docker
+      %LOCALAPPDATA%\docker-secrets-engine
+      proses com.docker.backend.exe dan Docker Desktop.exe
+    Rinciannya HANDOFF.md §5.11. Kalau KES-nya dikelola admin IT kantor/kampus,
+    pengaturannya harus lewat mereka.
+
+    Ini tidak menghalangi agent menulis kode, tapi menghalangi verifikasi
+    lewat database lokal.
 
     Yang berikutnya pekerjaan agent: tahap 9, UI watch page.
 

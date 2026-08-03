@@ -1,53 +1,65 @@
 # Handoff — Byte Filter AI
 
-**Diperbarui:** sesi 2026-07-31 (sesi keempat)
+**Diperbarui:** sesi 2026-08-03 (sesi kelima)
 
 ---
 
-# ✅ Blocker ML sudah lepas — tahap 9 boleh dimulai
+# ✅ Backend selesai & terverifikasi — tinggal menulis UI tahap 9
 
-**Instruksi user, 2026-07-31: jangan mengerjakan apa pun sampai sisi ML selesai.**
-Syarat itu **sudah terpenuhi** pada sesi keempat: layanan ML hidup di ZeroGPU,
-inferensi GPU terverifikasi 33 ms, dan kuota terbukti dihitung per pengunjung.
+Sesi keempat memindahkan arsitektur ML ke ZeroGPU, tapi **kodenya belum
+menyusul**. Sesi kelima menyelesaikan itu, lalu menyusun spec tahap 9 lewat
+brainstorming yang disetujui user per bagian.
 
-**Pekerjaan itu: mengembalikan inferensi langsung untuk pengunjung, dengan biaya nol.**
+**Baca ini lebih dulu:**
 
-## Kenapa ini yang nomor satu
+```
+docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md
+```
 
-User menyatakan dua batasan yang tidak bisa ditawar:
+Ia memuat seluruh keputusan tahap 9 berikut alasannya, dan **menggantikan** §8
+spec 2026-07-30 pada bagian alur composer — spec lama itu masih menggambarkan
+route handler memanggil `POST /predict` sendiri, bentuk yang sudah dibuang.
 
-1. **Tidak mengeluarkan biaya apa pun.** Bukan hanya "murah" — nol, dan tanpa kartu.
-2. **Pengunjung harus bisa mengirim komentarnya sendiri.** Alasannya, dalam
-   kata-kata user: *"yang menjual dari project ini kan bagian ML nya jika
-   pengunjung tidak bisa mengirim komentar mereka sendiri untuk apa"*.
-
-Batasan kedua muncul setelah agent sempat mengusulkan tayang tanpa inferensi
-langsung. Usulan itu **ditolak user** dan penolakannya benar: portfolio ML yang
-tidak bisa mencoba modelnya kehilangan intinya. Jangan tawarkan lagi.
-
-## Keadaan sekarang
+## Yang berubah di sesi kelima
 
 | | |
 |---|---|
-| Neon (database) | ✅ **hidup**, gratis, tanpa kartu — sudah migrasi + seed |
-| Vercel (web) | ⬜ belum dibuat, tier gratis terkonfirmasi cukup |
-| **Layanan ML** | ✅ **hidup di ZeroGPU**, inferensi GPU 33 ms terverifikasi |
-| Space `Antonius38/byte-filter-ai` | `RUNNING` di `zero-a10g`, commit `8bcdb41` |
+| `POST /api/comments` | tidak lagi memanggil model; menerima laporan inferensi dari browser |
+| `GET /api/comments/quota` | preflight baru — mencegah jatah ZeroGPU terbakar untuk request yang akan ditolak 429 |
+| `lib/prediction.ts` | menyaring laporan browser: label ketat, confidence 0–1, latensi wajar, `modelId` tak dikenal → `null` sebelum menyentuh FK |
+| `lib/rate-limit.ts` | `quotaStatus()` + alasan yang sudah basi diperbaiki (kini menjaga database, bukan kuota Space) |
+| `@gradio/client` | terpasang, untuk composer |
+| `.env.example` | akhirnya dilacak git — selama ini tertelan `.gitignore` padahal README menyuruh menyalinnya. Ditambah `NEXT_PUBLIC_ML_SPACE_URL` |
 
-**Blocker #13a selesai.** Tahap 9 boleh dimulai.
+Commit `bef7f15` dan `9f7b7bd` di `main`. **Belum di-push.**
 
 ## Mulai dari mana
 
-1. Baca **§9.0 — error handling**. Itu permintaan langsung user di sesi keempat
-   dan mengikat: batas kuota harian harus jadi peringatan yang jelas, tidak
-   boleh ada galat yang tidak di-toast, tidak boleh ada infinite loop, dan galat
-   yang belum ditangani tetap ditampilkan apa adanya. Kerjakan **bersama**
-   tahap 9, jangan ditunda jadi pekerjaan rapi-rapi belakangan.
-2. Lalu §1.5 dan §1.6 — batasan kuota dan kontrak pemanggilan Space.
-3. Baru §9 tahap 9.
+1. **Baca spec tahap 9** (path di atas).
+2. Jalankan **`python app.py`**, bukan `uvicorn main:app` — lihat §7. Composer
+   memanggil Gradio, dan jatah ZeroGPU kita sendiri akan habis kalau dev
+   diarahkan ke Space.
+3. Susun rencana implementasi, lalu kerjakan.
 
-Satu batasan produk yang mewarnai semuanya: pengunjung anonim hanya dapat
-**sekitar 5 inferensi per hari**.
+Urutan berkasnya sudah ditentukan di spec §5: **tiga modul murni ditulis
+test-first lebih dulu** — `lib/ml-errors.ts`, `lib/cold-start.ts`,
+`lib/reveal-cookie.ts` — karena di situlah ketiga aturan §9.0 sebenarnya
+tinggal, dan di situ pula ia bisa diuji tanpa merender apa pun.
+
+## Batasan produk yang mewarnai semuanya
+
+Pengunjung anonim hanya dapat **sekitar 5 inferensi per hari**. Itu sebabnya
+preflight kuota ada, dan sebabnya chip contoh **mengisi textarea tanpa mengirim
+otomatis** — lima klik yang menembak langsung menghabiskan seluruh anggaran
+pengunjung tanpa ia sadari.
+
+## Dua batasan user yang tidak bisa ditawar
+
+1. **Tidak mengeluarkan biaya apa pun.** Bukan "murah" — nol, dan tanpa kartu.
+2. **Pengunjung harus bisa mengirim komentarnya sendiri.** Dalam kata-kata user:
+   *"yang menjual dari project ini kan bagian ML nya jika pengunjung tidak bisa
+   mengirim komentar mereka sendiri untuk apa"*. Usulan tayang tanpa inferensi
+   langsung sudah **ditolak user**, dan penolakannya benar. Jangan tawarkan lagi.
 
 ---
 
@@ -375,6 +387,23 @@ mengaku terverifikasi untuk yang hanya ditulis.
 | API Gradio `predict` | Dipanggil lewat HTTP: `event: complete` dengan bentuk JSON yang sama seperti `/predict` |
 | `ML_DEVICE` | Diuji dengan `cuda.is_available()` **dipalsukan True**: tanpa env → `cuda`, dengan `ML_DEVICE=cpu` → `cpu` |
 
+### Ditambahkan sesi kelima (2026-08-03)
+
+| | Bukti |
+|---|---|
+| **Seluruh 13 route handler** | Disapu lewat HTTP dengan Postgres & model nyata: publik, penjaga admin (4× 401), penjaga cron (tanpa/salah/benar token), auth (password salah & user gaib → **pesan identik**), admin login, logout |
+| Kontrak baru `POST /api/comments` | 201 untuk laporan sah; **400** untuk `confidence: 999`, label ngawur, latensi negatif, `prediction` hilang |
+| **`modelId` karangan** | Dicek langsung di tabel: tersimpan **`NULL`**, bukan pelanggaran FK, bukan 500 |
+| `GET /api/comments/quota` | `used` 0→3→10, POST ke-11 **429**, dan **pesannya identik** dengan yang dikirim preflight |
+| Pembulatan latensi | `32.7` → tersimpan `33` |
+| Unit test | **82 vitest** exit 0, `tsc` bersih |
+| Space produksi | `GET /api/health` 200 `device: cuda`; API Gradio `predict` → `judi 0.9999997`, 565 ms |
+
+**Yang TIDAK terjaga otomatis:** tidak ada satu pun test untuk route handler.
+82 vitest itu semuanya `lib/`. Seluruh bukti route di atas berasal dari sapuan
+manual — kalau seseorang mengubah route, tidak ada yang menangkapnya sampai
+tahap 12 (Playwright).
+
 ## Yang dikonfirmasi tentang layanan pihak ketiga (2026-07-31)
 
 **Neon free:** 0.5 GB storage/project · 100 CU-hours/bulan · scale-to-zero 5 menit
@@ -438,6 +467,42 @@ code `tail`. Dua-duanya sudah menghasilkan laporan "lolos" palsu di project ini.
 
 **5.10 `pip install gradio` menurunkan pydantic** 2.13.4 → 2.12.3. Sudah dicek
 tidak merusak apa pun.
+
+**5.11 ⚠️ Docker gagal start karena Kaspersky memblokir socket AF_UNIX.**
+Ini memakan sebagian besar satu sesi. Gejalanya:
+
+```
+starting services: initializing Inference manager: listening on
+unix://C:/Users/USER/AppData/Local/Docker/run/dockerInference: remove ...:
+The file cannot be accessed by the system.
+```
+
+Nama layanannya berganti-ganti (Inference manager, Secrets Engine) karena tiap
+start yang gagal meninggalkan socket mati yang **memblokir start berikutnya** —
+siklus yang memberi makan dirinya sendiri.
+
+**Yang TIDAK menolong, jangan diulangi:** rename direktori socket (hantunya
+muncul lagi di nama yang sama), `del /f`, `Remove-Item -Force`, `robocopy /MIR`,
+`fsutil`, .NET `File.Delete` — semuanya error 1920. **Dan restart Windows juga
+tidak menolong**, yang membuktikan ini bukan state kernel sementara.
+
+**Diagnosis yang menentukan**, kalau gejalanya kembali:
+
+```bash
+fltmc filters          # WAJIB elevated. Cari KLIF / klbackupflt = Kaspersky
+```
+
+Junction di direktori yang sama bisa dibuat, di-query, dan dihapus tanpa masalah
+— hanya tag AF_UNIX (`0x80000023`) yang mati. Kerusakan filesystem tidak
+selektif seperti itu; intersepsi keamanan justru begitu. **Jangan jalankan
+`sfc`/`DISM`**, Windows-nya tidak korup.
+
+**Yang berhasil:** pause proteksi Kaspersky. Solusi tetapnya exclusion untuk
+`%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`, dan proses
+`com.docker.backend.exe` + `Docker Desktop.exe` — belum dikerjakan, lihat §10.
+
+Sisa direktori `run.old-*` / `*.stale-*` di `%LOCALAPPDATA%` adalah percobaan
+yang gagal; aman dihapus kalau AF_UNIX sudah pulih.
 
 ---
 
@@ -529,6 +594,19 @@ C:/venvs/bfai-ml/Scripts/python.exe app.py          # + UI Gradio di :7860
 RUN_MODEL_TESTS=1 C:/venvs/bfai-ml/Scripts/python.exe -m pytest
 ```
 
+**Sejak tahap 9, pakai `app.py` — bukan uvicorn.** Composer memanggil API
+Gradio, yang hanya ada di `app.py`. Arahkan keduanya ke proses yang sama:
+
+```
+ML_SERVICE_URL=http://localhost:7860/api
+NEXT_PUBLIC_ML_SPACE_URL=http://localhost:7860
+```
+
+Dua alasannya: jatah ZeroGPU kita sendiri (±5/hari) akan habis sebelum satu
+komponen selesai diuji kalau dev diarahkan ke Space, dan banner cold start jadi
+melaporkan kesiapan proses yang sama dengan yang dipanggil composer. Bentuknya
+persis produksi.
+
 Container `bfai-postgres` berjalan; `videos` dan `comments` kosong, siap seed.
 Volume `yt-comment-filter-ai_bfai-pgdata` bertahan meski Docker restart.
 
@@ -583,7 +661,15 @@ handler sendiri — keduanya di proses yang sama.
 
 ---
 
-# 9. Tahap berikutnya — ML sudah beres, mulai dari sini
+# 9. Tahap berikutnya — backend sudah beres, mulai dari sini
+
+> **Bagian ini sekarang diringkas oleh spec sesi kelima.** Yang di bawah tetap
+> berlaku sebagai sumber aturan §9.0 dan daftar pesan galat ZeroGPU, tapi
+> keputusan tahap 9 yang mengikat — routing, cookie `bfai_reveal`, kode galat,
+> batas polling, daftar berkas — ada di
+> `docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md`.
+> Kalau keduanya bentrok, **spec yang menang** (ia lebih baru dan disetujui user
+> per bagian).
 
 ### ⚠️ Tahap 9.0 — Error handling. Kerjakan ini sebagai bagian tahap 9, bukan sesudahnya.
 
@@ -720,7 +806,8 @@ dihapus saat menulis ulang, itu bagian terkuatnya.**
 | Akun Neon + `DATABASE_URL` | ✅ **selesai**, sudah migrasi + seed |
 | Buat Space + Secret + token | ✅ selesai (Space kini `RUNTIME_ERROR`) |
 | Hapus Variable `ML_DEVICE` di Space | ✅ selesai 2026-07-31, dikonfirmasi lewat `diag` |
-| Akun **Vercel**, root dir `apps/web` | ⬜ belum — **tunggu tahap 9**. `ML_SERVICE_URL` nanti harus berakhiran `/api` |
+| **Exclusion Kaspersky untuk Docker** | ⬜ **belum** — Docker sekarang hanya jalan selama proteksi di-pause, dan itu sementara. Perlu exclusion tetap untuk `%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`, proses `com.docker.backend.exe` + `Docker Desktop.exe`. Rinciannya §5.11. Kalau KES-nya dikelola admin IT, harus lewat mereka |
+| Akun **Vercel**, root dir `apps/web` | ⬜ belum — **tunggu tahap 9**. `ML_SERVICE_URL` harus berakhiran `/api`, **dan `ML_API_KEY` wajib diisi** — Space produksi memakainya. Kalau terlewat gejalanya menipu: komentar pengunjung tetap jalan (jalur browser tidak lewat situ), tapi admin Check Text mati sendirian |
 | Rapikan repo model HF | ⬜ belum — **kalau isi `Model_ByT5_v1/` dipindah ke root, `HF_SUBFOLDER` harus diubah barengan** |
 
 **Batasan user yang mengikat:** tanpa biaya apa pun, tanpa kartu.
