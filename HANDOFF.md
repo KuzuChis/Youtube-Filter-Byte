@@ -4,7 +4,7 @@
 
 ---
 
-# ✅ Tahap 9 selesai & terverifikasi — berikutnya tahap 11 (seed komentar), lalu 10
+# ✅ Tahap 9 & 11 selesai & terverifikasi — berikutnya tahap 10 (admin dashboard)
 
 Halaman tonton hidup: pemutar, meta, sidebar, kolom komentar, Moderator's View,
 composer yang memanggil Space dari browser, banner cold start, tema
@@ -17,17 +17,20 @@ Commit `cfa1cd4` (kode) dan `b3f98a9` (docs Docker) di `main`.
 
 ## Mulai dari mana
 
-**Kerjakan tahap 11 lebih dulu, bukan tahap 10.** Urutan di TAHAPAN.txt menaruh
-admin dashboard di depan, tapi dashboard tanpa data hanya menampilkan nol:
-grafik 14 hari kosong, tabel User Risk kosong, confusion matrix satu-satunya
-yang terisi. Seed komentar lebih dulu membuat setiap panel tahap 10 bisa
-dilihat begitu ditulis, dan halaman tonton pun langsung berisi.
+**Tahap 10 — admin dashboard.** Datanya sudah ada dan sengaja dibuat bervariasi
+supaya tiap panel punya sesuatu untuk ditampilkan: grafik 14 hari terisi penuh
+(2–4 komentar per hari), tabel User Risk punya ketiga tingkat (3 DANGEROUS,
+2 WARNING, 6 SAFE), dan rata-rata latensi berasal dari inferensi sungguhan.
+Endpoint-nya sudah siap dan sudah diuji sejak tahap 8.
 
-Aturan seed ada di §9 (tahap 11). Yang paling gampang terlewat: **dua aturan
-kapitalisasi §6 harus dipenuhi bersamaan**, dan komentarnya wajib dijalankan
-lewat layanan ML sungguhan supaya confidence dan latensi yang tersimpan asli.
-Untuk itu pakai `lib/ml.ts` (jalur server) — bukan `lib/ml-client.ts`, yang
-hanya masuk akal dari browser.
+Dua hal yang mengikat di tahap 10 dan gampang terlewat:
+
+1. **Keempat aturan §9.0 berlaku juga di sini** — dashboard bukan pengecualian.
+   Tabel di §9 memperlihatkan di mana masing-masing sudah hidup di tahap 9;
+   tiru bentuknya, jangan temukan ulang.
+2. **Panel "Keterbatasan Model" jangan diperhalus jadi basa-basi.** Angkanya
+   dibaca dari `services/ml/experiments/hasil-kapitalisasi.json`, bukan diketik
+   ulang. Dan sekarang ada temuan kedua yang layak masuk: **tanda baca** (§6.1).
 
 Sebelum apa pun: **`docker compose up -d`**, dan kalau Docker gagal start baca
 §5.11 — sudah ada obatnya sekarang, tidak perlu menunggu admin IT.
@@ -680,10 +683,59 @@ penyamaran karakter memang terbukti.
 "J*D*L online gampang menang, daftar sekarang"  -> judi 0.9999
 ```
 
-**Konsekuensi untuk seed (tahap 11) — dua aturan sekaligus:**
+## 6.1 Jalan pintas kedua: TANDA BACA — ditemukan 2026-08-04
+
+**Satu koma membalik keputusan model, sama seperti satu huruf kapital.**
+
+Ditemukan bukan lewat eksperimen terpisah, melainkan **saat menjalankan seed
+tahap 11**: empat komentar spam lolos sebagai aman pada putaran pertama, dan
+keempatnya sudah huruf kecil — jadi bukan aturan kapitalisasi yang dilanggar.
+
+Terukur dua arah, pada teks yang sama:
+
+```
+situs slot gacor terpercaya minimal deposit 10rb pasti wd    -> judi 0.9938
+situs slot gacor terpercaya, minimal deposit 10rb pasti wd   -> aman 0.9998  koma
+situs slot gacor terpercaya. minimal deposit 10rb pasti wd   -> aman 0.9991  titik
+situs slot gacor terpercaya minimal deposit 10rb pasti wd!   -> aman 0.5557  seru
+
+depo pulsa tanpa potongan, min depo 10rb wd berapapun dibayar -> aman 1.0000
+depo pulsa tanpa potongan min depo 10rb wd berapapun dibayar  -> judi 0.9650
+
+admin gacor siap bantu 24 jam, cek link di komentar teratas ya -> aman 0.9968
+admin gacor siap bantu 24 jam cek link di komentar teratas ya  -> judi 0.9460
+```
+
+**Yang sudah dikesampingkan:** ini bukan soal kosakata. Menambahkan "slot",
+"gacor", "depo", "wd" ke kalimat yang lolos **tidak** membalikkannya selama
+komanya ada.
+
+**Batasnya:** samaran karakter tetap menang. `sl0t g4c0r m4xwin depo 10rb,
+langsung wd bosku` tetap judi 0.9999 walau diberi koma. Jadi keunggulan
+byte-level terhadap penyamaran berdiri sendiri dan tidak ikut runtuh — itu tetap
+temuan yang menopang nama produknya.
+
+**Artinya:** kapitalisasi dan tanda baca adalah **dua isyarat permukaan yang
+sama sifatnya**. Model tidak belajar "seperti apa promosi judi"; ia belajar
+"kalimat yang ditulis rapi = aman", dan data latihnya memang begitu — spam
+ditulis tanpa kapital dan tanpa tanda baca, komentar wajar tidak. Temuan ini
+memperkuat §6, bukan menggantikannya.
+
+**Belum dikunci sebagai test karakterisasi.** §6 punya
+`TestKeterbatasanTerdokumentasi` di `services/ml/tests/test_api.py`; temuan ini
+layak masuk ke sana supaya tidak bisa "diperbaiki" diam-diam, tapi belum
+dikerjakan.
+
+**Konsekuensi untuk seed (tahap 11) — tiga aturan sekaligus:**
 - komentar **judi** → **huruf kecil**, kalau kapital ia lolos
 - komentar **aman** yang menyebut judi/judol → **sentence case**, kalau huruf
   kecil ia justru tertuduh
+- komentar **judi** → **tanpa tanda baca**, satu koma saja sudah meloloskannya
+
+Aturan ketiga punya akibat yang tidak kentara: baris judi yang diberi koma
+**diam-diam tersimpan sebagai komentar aman** dan tampil di kolom komentar
+publik sebagai spam yang lolos filter. Seed-nya tetap "berhasil" — tidak ada
+galat sama sekali.
 
 ---
 
@@ -729,9 +781,9 @@ persis produksi.
 Untuk menguji terhadap Space sungguhan, kembalikan `NEXT_PUBLIC_ML_SPACE_URL`
 ke `https://antonius38-byte-filter-ai.hf.space` — dan sadari jatahnya terbakar.
 
-Container `bfai-postgres` berjalan; `videos` berisi 7 baris, `comments` kosong
-dan siap seed tahap 11. Volume `yt-comment-filter-ai_bfai-pgdata` bertahan meski
-Docker restart.
+Container `bfai-postgres` berjalan; `videos` 7 baris, `comments` **40 baris seed**,
+`users` 1 admin + 11 tamu seed. Volume `yt-comment-filter-ai_bfai-pgdata`
+bertahan meski Docker restart.
 
 **Kalau melanjutkan dari mesin lain:** Postgres lokal, model ByT5, dan
 `.env.local` **tidak ikut pindah**. Di lingkungan cloud kamu tidak bisa
@@ -765,6 +817,8 @@ apps/web/src/
   db/queries.ts          SELURUH akses database ada di sini
   db/seed.ts             admin (password demo123, sengaja) + baris model
   db/seed-content.ts     7 video; judul & channel literal dari oEmbed YouTube
+  db/seed-comments.ts    40 komentar lewat model sungguhan. TIGA aturan penulisan
+                         §6 + §6.1 wajib dipenuhi bersamaan — jangan dirapikan
   lib/session-cookies.ts TANPA import — dipakai proxy
   lib/session.ts         JWT (jose). Jangan diimpor dari proxy
   lib/auth.ts            getViewer, getOrCreateGuestUser, bcrypt
@@ -909,36 +963,45 @@ paling berisiko. Lalu Model Evaluation (heatmap confusion matrix dari database),
 User Risk (**tabel** bisa dicari & disortir, bukan tumpukan kartu), Check Text,
 dan **Keterbatasan Model** (§6 — jangan diperhalus jadi basa-basi).
 
-### Tahap 11 — Seed konten ← **KERJAKAN INI DULU, SEBELUM TAHAP 10**
+### ✅ Tahap 11 — Seed konten — SELESAI
 
-**Video: ✅ selesai.** `db/seed-content.ts`, 7 baris, `npm run db:seed:content`,
-idempoten. Judul dan channel dibaca dari oEmbed resmi YouTube lalu **ditulis
-sebagai literal** — bukan diambil saat seed berjalan, supaya perintahnya jalan
-tanpa jaringan dan hasilnya tidak berubah diam-diam kalau pemiliknya mengedit
-judul. Thumbnail langsung dari `https://i.ytimg.com/vi/<id>/mqdefault.jpg`,
-tidak disimpan.
+**Video** — `db/seed-content.ts`, 7 baris, `npm run db:seed:content`. Judul dan
+channel dibaca dari oEmbed resmi YouTube lalu **ditulis sebagai literal**, supaya
+perintahnya jalan tanpa jaringan dan hasilnya tidak berubah diam-diam kalau
+pemiliknya mengedit judul.
 
 > `docs/daftar-video-youtube.txt` hanya berisi **URL**, bukan judul — catatan
-> lama di sini keliru. Judulnya sekarang ada di `db/seed-content.ts`.
+> lama keliru. Judulnya ada di `db/seed-content.ts`.
 
-**Komentar: ⬜ belum.** ±40 komentar, dan aturannya semua mengikat:
+**Komentar** — `db/seed-comments.ts`, **40 komentar**, `npm run db:seed:comments`.
+Idempoten: komentar seed lama dihapus dulu, komentar pengunjung dibiarkan.
+Butuh `python app.py` hidup.
 
-- **Dijalankan lewat layanan ML sungguhan** — confidence dan latency harus asli.
-  Pakai `lib/ml.ts` (jalur server), **bukan** `lib/ml-client.ts`.
-- `created_at` **disebar mundur 14 hari** supaya grafik Overview tahap 10 terisi.
-- Semua `is_seed = true`, kalau tidak cron pembersih menghapusnya dalam 3 hari.
-- **Dua aturan kapitalisasi §6 wajib dipenuhi bersamaan:** komentar judi ditulis
-  **huruf kecil** (kalau berkapital ia lolos), dan komentar aman yang menyebut
-  judi/judol ditulis **sentence case** (kalau huruf kecil ia justru tertuduh).
-- Profil risiko user bervariasi supaya tabel User Risk tahap 10 berisi.
+Hasil terverifikasi lewat query database:
 
-**Kenapa sebelum tahap 10:** dashboard tanpa data hanya menampilkan nol. Grafik
-14 hari kosong, User Risk kosong, dan satu-satunya yang terisi adalah confusion
-matrix — yang datang dari tabel `models`, bukan dari komentar. Seed lebih dulu
-membuat tiap panel bisa dilihat begitu ditulis.
+| | |
+|---|---|
+| Komentar | 40, semuanya `is_seed = true` · **11 diblokir**, 29 tampil publik |
+| Inferensi | **sungguhan**, rata-rata **622 ms** · 0 komentar meleset dari niat penulisnya |
+| Sebaran waktu | **14 hari penuh terisi**, 2–4 komentar per hari, diblokir 0–2 |
+| Per video | ketujuhnya kebagian 5–7 komentar, masing-masing 1–2 diblokir |
+| Profil risiko | **3 DANGEROUS** (100%, 100%, 67%) · **2 WARNING** (25%, 20%) · **6 SAFE** |
+| Cron pembersih | dijalankan sungguhan: **0 dihapus**, 40 seed & 11 tamu selamat meski jauh lebih tua dari batas 3 hari |
+| Kontrak reveal | toggle mati → 2 baris abu-abu, 0 teks spam di HTML; nyala → 2 kartu merah diblur berskor |
 
-> Sesi keenam sempat memasukkan 13 komentar uji lalu **menghapusnya kembali**.
-> Database sekarang: 0 komentar, 0 tamu, 7 video, 1 admin.
+**Kalau seed diulang atau ditambah, baca §6 dan §6.1 lebih dulu.** Tiga aturan
+penulisannya wajib dipenuhi bersamaan, dan yang ketiga (tanpa tanda baca untuk
+komentar judi) **ditemukan justru saat menjalankan seed ini** — empat spam lolos
+di putaran pertama karena memakai koma. Kegagalannya tidak berisik: barisnya
+tersimpan sebagai komentar aman dan tampil publik sebagai spam yang lolos filter,
+tanpa satu pun galat. Skrip seed karena itu **melaporkan tiap ketidaksesuaian
+antara niat penulis dan jawaban model** di akhir keluarannya; jangan abaikan
+baris `⚠` itu.
+
+**Yang TIDAK dilakukan skrip ini:** mengubah jawaban model. Apa pun yang dijawab
+model itulah yang tersimpan, termasuk kalau ia bertentangan dengan niat
+penulisnya. Yang disesuaikan saat ada ketidaksesuaian adalah **teksnya**, lalu
+seed dijalankan ulang.
 
 ### Tahap 12 & 14
 
