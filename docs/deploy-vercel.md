@@ -1,0 +1,346 @@
+# Deploy ke Vercel — tahap 13, langkah demi langkah
+
+**Ditulis:** 2026-08-04 (sesi ketujuh)
+
+Panduan ini untuk **Antonius**, bukan untuk agent: hampir semuanya butuh login ke
+akun yang hanya kamu punya.
+
+Yang sudah siap sebelum kamu mulai:
+
+| | |
+|---|---|
+| Space ML | ✅ `RUNNING` di ZeroGPU, `https://antonius38-byte-filter-ai.hf.space` |
+| Neon | ✅ project `byte-filter-ai`, region **AWS us-east-1**, skema sudah dimigrasi |
+| `vercel.json` | ✅ sudah ada di `apps/web/`, cron sudah terdeklarasi |
+| Aplikasi | ✅ tahap 9–12 selesai: halaman tonton, admin dashboard, 190 unit test, 5 E2E |
+
+> **Label tombol di Vercel berubah dari waktu ke waktu.** Kalau tulisannya tidak
+> persis sama dengan panduan ini, cari yang maknanya sama — urutan langkahnya
+> yang penting, bukan kata-katanya.
+
+---
+
+## Langkah 0 — Push dulu, kalau belum
+
+Vercel membaca kode dari GitHub, bukan dari laptopmu. Commit yang belum di-push
+tidak akan ikut ter-deploy.
+
+```bash
+cd C:/Users/USER/Documents/project/yt-comment-filter-ai
+git log --oneline origin/main..HEAD    # lihat apa yang belum di-push
+git push origin main
+```
+
+Kalau perintah pertama tidak menampilkan apa pun, semuanya sudah di-push.
+
+---
+
+## Langkah 1 — Siapkan empat nilai rahasia
+
+Kumpulkan keempatnya dulu di satu tempat (Notepad, lalu hapus). Kalau
+mengumpulkannya sambil mengisi form Vercel, satu tab yang tertutup berarti mulai
+dari awal.
+
+### 1a. `DATABASE_URL` — dari Neon
+
+1. Buka [console.neon.tech](https://console.neon.tech) → project **byte-filter-ai**
+2. Cari **Connection string** di dashboard
+3. **Pilih yang bertanda "Pooled connection"** — bukan yang langsung
+4. Salin utuh, termasuk `?sslmode=require` di ujungnya
+
+Bentuknya:
+```
+postgresql://USER:PASSWORD@ep-xxxx-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
+```
+
+> **Kenapa pooled:** Vercel menjalankan tiap request di instance yang bisa
+> berbeda-beda. Endpoint non-pooled akan kehabisan koneksi begitu ada beberapa
+> pengunjung sekaligus. Kode kita memakai driver HTTP Neon (`src/db/index.ts`
+> memilihnya otomatis dari bentuk URL-nya), tapi endpoint pooled tetap pilihan
+> yang benar.
+
+### 1b. `SESSION_SECRET` — bangkitkan sendiri
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+64 karakter hex. **Jangan pakai nilai yang sama dengan `.env.local`-mu** — kalau
+kunci lokal bocor suatu hari, sesi produksi tidak ikut jatuh.
+
+### 1c. `CRON_SECRET` — bangkitkan sendiri, berbeda dari 1b
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Jalankan lagi, ambil nilai yang berbeda.
+
+### 1d. `ML_API_KEY` — dari Space HF
+
+Nilainya **harus sama persis** dengan Secret `ML_API_KEY` di Space-mu.
+
+1. Buka [huggingface.co/spaces/Antonius38/byte-filter-ai/settings](https://huggingface.co/spaces/Antonius38/byte-filter-ai/settings)
+2. Bagian **Variables and secrets** → cari `ML_API_KEY`
+3. Nilainya tidak bisa dibaca lagi setelah disimpan. Kalau kamu tidak
+   menyimpannya: **buat nilai baru**, timpa di Space, lalu pakai nilai baru itu
+   juga di Vercel. Keduanya harus cocok.
+
+> **Kalau ini salah, gejalanya menipu.** Komentar pengunjung tetap jalan —
+> jalur itu memanggil Space langsung dari browser dan tidak lewat kunci ini.
+> Yang mati sendirian adalah **admin Check Text**, dan kamu baru sadar saat
+> membuka `/admin/check-text`.
+
+---
+
+## Langkah 2 — Buat project di Vercel
+
+1. [vercel.com](https://vercel.com) → **Sign up** / login, pilih **Continue with
+   GitHub**
+2. **Add New → Project**
+3. Cari repo **`Youtube-Filter-Byte`** → **Import**
+
+> Kalau repo tidak muncul: **Adjust GitHub App Permissions**, lalu beri akses ke
+> repo itu. Repo ada di akun pribadimu, bukan organization — itu penting, karena
+> **Vercel Hobby tidak bisa terhubung ke repo milik GitHub organization.**
+
+**Jangan tekan Deploy dulu.** Ada dua hal yang harus diatur lebih dahulu.
+
+---
+
+## Langkah 3 — Root Directory: `apps/web`
+
+Ini bagian yang paling sering salah, dan kalau salah build-nya gagal dengan pesan
+yang tidak menyebut sebabnya.
+
+Di layar konfigurasi import, buka **Root Directory** → isi:
+
+```
+apps/web
+```
+
+Repo ini berisi tiga hal: `apps/web` (Next.js), `services/ml` (Python), dan
+`legacy/streamlit` (arsip skripsi). Tanpa Root Directory, Vercel melihat akar
+repo yang **tidak punya `package.json`** dan menyerah.
+
+Sesudah itu **Framework Preset** harus berubah sendiri menjadi **Next.js**. Kalau
+tidak, Root Directory-nya belum benar — periksa ejaannya.
+
+Biarkan Build Command, Output Directory, dan Install Command **kosong/otomatis**.
+Vercel sudah tahu cara membangun Next.js, dan `apps/web` punya
+`package-lock.json` sendiri sehingga `npm ci` jalan apa adanya.
+
+---
+
+## Langkah 4 — Enam Environment Variables
+
+Masih di layar yang sama, buka **Environment Variables**. Isi keenamnya. Untuk
+tiap baris, pastikan **ketiga** environment tercentang (Production, Preview,
+Development) kecuali disebut lain.
+
+| Name | Value | Catatan |
+|---|---|---|
+| `DATABASE_URL` | connection string pooled dari 1a | |
+| `ML_SERVICE_URL` | `https://antonius38-byte-filter-ai.hf.space/api` | **WAJIB berakhiran `/api`** |
+| `NEXT_PUBLIC_ML_SPACE_URL` | `https://antonius38-byte-filter-ai.hf.space` | **TANPA `/api`** |
+| `ML_API_KEY` | nilai dari 1d | |
+| `SESSION_SECRET` | hex dari 1b | |
+| `CRON_SECRET` | hex dari 1c | |
+
+### Dua URL yang mirip tapi berbeda, dan kenapa
+
+Ini bukan duplikasi yang bisa disederhanakan — keduanya jalur yang berbeda
+sifatnya, dan seluruh rancangan project ini bergantung pada perbedaannya:
+
+- **`ML_SERVICE_URL`** dipakai **server** (`src/lib/ml.ts`). Panggilan dari sini
+  tidak membawa identitas pengunjung, jadi yang terpotong adalah kuota **Space** —
+  satu jatah untuk seluruh dunia. Hanya admin Check Text dan skrip seed yang
+  boleh memakainya. Berakhiran `/api` karena di Space, Gradio memegang root dan
+  FastAPI dipasang sebagai sub-aplikasi di `/api`.
+- **`NEXT_PUBLIC_ML_SPACE_URL`** dipakai **browser pengunjung**
+  (`src/lib/ml-client.ts`, lewat `@gradio/client`). Tanpa `/api` karena
+  `@gradio/client` bicara ke root Space. `NEXT_PUBLIC_` memang berarti nilainya
+  terbaca di browser, dan itu disengaja: justru browser pengunjung yang harus
+  memanggil model, supaya kuota ZeroGPU dihitung **per pengunjung** dan bukan
+  menumpuk jadi satu jatah.
+
+Menukar keduanya membuat aplikasi tampak jalan, lalu tumbang begitu pengunjung
+kedua datang.
+
+---
+
+## Langkah 5 — Deploy
+
+Tekan **Deploy**. Build pertama ±2–4 menit.
+
+Kalau gagal, buka log dan cocokkan dengan tabel ini:
+
+| Pesan di log | Sebabnya |
+|---|---|
+| `No package.json found` / `Could not detect framework` | Root Directory bukan `apps/web` (langkah 3) |
+| `DATABASE_URL belum di-set` | env var belum tercentang untuk environment yang sedang dibangun |
+| `Module not found` pada paket yang jelas ada | lockfile tidak ikut ter-push. Cek `git status` lokal |
+| Build lolos tapi halaman 500 | hampir selalu `DATABASE_URL` — lanjut ke langkah 6 |
+
+Sesudah hijau kamu dapat URL seperti `https://youtube-filter-byte.vercel.app`.
+**Simpan URL itu**, README tahap 14 memerlukannya.
+
+---
+
+## Langkah 6 — ⚠️ Isi database produksi (jangan dilewati)
+
+**Halaman live-mu hampir pasti masih kosong sekarang.** Neon baru berisi tabel,
+user admin, dan satu baris model — **7 video dan 40 komentar seed ada di Postgres
+lokal, bukan di Neon.** Tanpa langkah ini, pengunjung melihat halaman tonton tanpa
+video dan admin dashboard tanpa data.
+
+Periksa dulu, dari browser:
+
+```
+https://<url-mu>.vercel.app/api/videos
+```
+
+Kalau jawabannya `{"videos":[]}` — kosong, dan langkah ini wajib.
+
+### 6a. Buat `apps/web/.env.neon`
+
+Berkas baru, **bukan** `.env.local`. Ia sudah otomatis diabaikan git.
+
+```
+DATABASE_URL="postgresql://...ep-xxxx-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require"
+ML_SERVICE_URL="http://localhost:7860/api"
+ML_API_KEY=""
+```
+
+Dua hal yang disengaja di situ:
+
+1. **Berkas terpisah, bukan menukar `.env.local`.** Kalau URL Neon ditempelkan ke
+   `.env.local` lalu lupa dikembalikan, `npm run dev` berikutnya menulis ke
+   database produksi tanpa satu pun peringatan.
+2. **`ML_SERVICE_URL` menunjuk LOKAL.** Seed komentar menjalankan **40 inferensi**
+   lewat jalur server. Empat puluh panggilan ke Space akan menghabiskan kuota GPU
+   Space untuk seluruh dunia. Model lokal adalah model yang sama, jadi hasilnya
+   identik — dan gratis.
+3. `ML_API_KEY` dikosongkan karena layanan lokalmu tidak memakainya.
+
+### 6b. Nyalakan layanan ML lokal
+
+Harus `app.py`, bukan uvicorn.
+
+```bash
+cd services/ml && C:/venvs/bfai-ml/Scripts/python.exe app.py
+```
+
+Tunggu sampai `curl localhost:7860/api/health` menjawab `"model_loaded":true`.
+
+Postgres lokal **tidak perlu** hidup untuk langkah ini — yang ditulis adalah Neon.
+
+### 6c. Jalankan ketiga seed, berurutan
+
+```bash
+cd apps/web
+npm run db:seed:neon              # admin + baris model (aman diulang)
+npm run db:seed:content:neon      # 7 video
+npm run db:seed:comments:neon     # 40 komentar, ±1 menit (inferensi nyata)
+```
+
+Ketiganya idempoten — aman dijalankan ulang.
+
+Kalau muncul:
+
+```
+node: .env.neon: not found
+```
+
+berarti langkah 6a belum dikerjakan. Perintahnya sengaja **gagal keras** di
+situ alih-alih melanjutkan tanpa berkas itu — melanjutkan berarti seed bisa
+jatuh ke database yang salah tanpa kamu sadari.
+
+**Perhatikan keluaran perintah ketiga.** Ia melaporkan setiap ketidaksesuaian
+antara niat penulis komentar dan jawaban model dengan baris bertanda `⚠`. Kalau
+ada, jangan diabaikan: itu berarti ada komentar spam yang tersimpan sebagai
+komentar aman dan akan tampil publik sebagai spam yang lolos filter. Seed-nya
+tetap "berhasil" tanpa galat sama sekali — itulah yang membuatnya berbahaya.
+Penjelasannya di HANDOFF §6.1.
+
+### 6d. Pastikan berhasil
+
+```
+https://<url-mu>.vercel.app/api/videos
+```
+
+Harus berisi 7 video. Lalu buka halaman depannya.
+
+---
+
+## Langkah 7 — Sapuan produksi
+
+Enam hal, dan urutannya sengaja dari yang paling murah:
+
+1. **Halaman depan** — video tampil, komentar tampil, tema terang/gelap bekerja.
+2. **Moderator's View** — nyalakan sakelarnya. Komentar abu-abu harus berubah
+   jadi kartu merah berskor. Ini membuktikan `DATABASE_URL` dan kontrak `reveal`
+   bekerja di produksi.
+3. **Banner cold start** — kalau Space sedang tidur, banner "membangunkan model"
+   muncul. Tunggu sampai hilang.
+4. **Kirim satu komentar judol** — pakai chip "Penyamaran karakter", lalu Kirim.
+   Ini menguji jalur terpenting: browser → Space → Vercel → Neon. Berhasil berarti
+   `NEXT_PUBLIC_ML_SPACE_URL` benar.
+5. **Admin** — buka `https://<url-mu>.vercel.app/admin`. Tidak ada tautan menuju
+   sana dari halaman mana pun (itu keputusanmu), jadi URL-nya harus diketik.
+   Login `admin` / `demo123`. Periksa ketiga halamannya.
+6. **Check Text** — di `/admin/check-text`, uji satu teks. **Ini satu-satunya
+   yang menguji `ML_API_KEY`.** Kalau yang lain jalan tapi ini membalas galat,
+   kuncinya tidak cocok dengan Space (langkah 1d).
+
+### Cron: tidak bisa diuji hari ini
+
+Cron `/api/cron/cleanup` sudah terdeklarasi di `apps/web/vercel.json`
+(`17 3 * * *` UTC) dan Vercel akan menyisipkan `Authorization: Bearer
+<CRON_SECRET>` sendiri. **Interval minimum Hobby adalah sekali sehari**, jadi
+jalan pertamanya baru besok.
+
+Setelah deploy, cek **Project → Settings → Cron Jobs**: jadwalnya harus terdaftar.
+Kalau tidak muncul, `vercel.json` tidak terbaca — hampir selalu karena Root
+Directory salah, sebab berkas itu harus berada di **`apps/web/`**, bukan akar repo.
+
+Menguji manual dari browser akan membalas **401**, dan itu **benar** — endpoint
+itu gagal tertutup tanpa token yang cocok.
+
+---
+
+## Langkah 8 — Sesudah berhasil
+
+1. **Catat URL live** untuk README tahap 14, beserta URL `/admin` dan
+   kredensial demonya. Tanpa itu di README, dashboard-nya tidak akan pernah
+   dibuka siapa pun.
+2. **Hapus keempat nilai rahasia** dari Notepad/tempat sementaramu.
+3. Deploy berikutnya otomatis: tiap `git push origin main` memicu build baru.
+
+---
+
+## Batasan yang perlu kamu tahu, bukan bug
+
+| | |
+|---|---|
+| **±5 inferensi/hari per pengunjung** | Batas ZeroGPU anonim, dan batasnya **jumlah run**, bukan detik. Recruiter yang mencoba 2–3 komentar aman; yang mencoba seharian akan melihat pesan kuota. Pesannya menawarkan jalan keluar (login HF) dan ditampilkan apa adanya |
+| **Neon tidur setelah 5 menit** | Bangun sendiri dalam ratusan milidetik. Tidak bisa dimatikan di tier gratis |
+| **Space tidur kalau lama tak dipakai** | Pengunjung pertama melihat halaman "starting" milik HF. Berapa lama bangunnya **belum pernah diukur** |
+| **Vercel Hobby non-komersial** | Portfolio termasuk penggunaan yang diizinkan |
+| **Log runtime Vercel hanya 1 jam** | Kalau ada galat produksi yang perlu dilihat, lihat segera |
+| **Cron presisi ±59 menit** | `17 3 * * *` bisa jalan pukul 03:17–04:16 UTC |
+
+## Yang belum pernah terbukti di produksi
+
+Ditulis terus terang karena kamu yang akan menemuinya lebih dulu:
+
+- **Galat kuota ZeroGPU di browser.** Klasifikasinya teruji dengan string pesan
+  asli, tapi jalurnya tidak pernah terpicu sungguhan — Gradio lokal tidak
+  mengeluarkan galat itu. Baru akan terlihat saat seseorang menghabiskan
+  jatahnya.
+- **Angka cold start "±40 detik"** yang tertulis di banner
+  (`src/app/api/ml/health/route.ts`) masih perkiraan. Kalau kenyataannya jauh
+  berbeda, kalimat banner itu yang harus diperbaiki.
+- **Latensi produksi.** Di Space GPU terukur 740 ms panggilan pertama dan 33 ms
+  saat panas, tapi itu diukur lewat HTTP langsung, bukan dari browser lewat
+  Vercel.
