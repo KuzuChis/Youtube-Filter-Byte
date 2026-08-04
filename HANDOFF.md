@@ -1,50 +1,70 @@
 # Handoff — Byte Filter AI
 
-**Diperbarui:** sesi 2026-08-03 (sesi kelima)
+**Diperbarui:** sesi 2026-08-04 (sesi keenam)
 
 ---
 
-# ✅ Backend selesai & terverifikasi — tinggal menulis UI tahap 9
+# ✅ Tahap 9 selesai & terverifikasi — berikutnya tahap 11 (seed komentar), lalu 10
 
-Sesi keempat memindahkan arsitektur ML ke ZeroGPU, tapi **kodenya belum
-menyusul**. Sesi kelima menyelesaikan itu, lalu menyusun spec tahap 9 lewat
-brainstorming yang disetujui user per bagian.
+Halaman tonton hidup: pemutar, meta, sidebar, kolom komentar, Moderator's View,
+composer yang memanggil Space dari browser, banner cold start, tema
+terang/gelap, dan keempat aturan error handling §9.0. Diuji lewat aplikasi
+berjalan dengan Postgres dan model nyata, bukan hanya unit test — rinciannya
+di §4.
 
-**Baca ini lebih dulu:**
-
-```
-docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md
-```
-
-Ia memuat seluruh keputusan tahap 9 berikut alasannya, dan **menggantikan** §8
-spec 2026-07-30 pada bagian alur composer — spec lama itu masih menggambarkan
-route handler memanggil `POST /predict` sendiri, bentuk yang sudah dibuang.
-
-## Yang berubah di sesi kelima
-
-| | |
-|---|---|
-| `POST /api/comments` | tidak lagi memanggil model; menerima laporan inferensi dari browser |
-| `GET /api/comments/quota` | preflight baru — mencegah jatah ZeroGPU terbakar untuk request yang akan ditolak 429 |
-| `lib/prediction.ts` | menyaring laporan browser: label ketat, confidence 0–1, latensi wajar, `modelId` tak dikenal → `null` sebelum menyentuh FK |
-| `lib/rate-limit.ts` | `quotaStatus()` + alasan yang sudah basi diperbaiki (kini menjaga database, bukan kuota Space) |
-| `@gradio/client` | terpasang, untuk composer |
-| `.env.example` | akhirnya dilacak git — selama ini tertelan `.gitignore` padahal README menyuruh menyalinnya. Ditambah `NEXT_PUBLIC_ML_SPACE_URL` |
-
-Commit `bef7f15` dan `9f7b7bd` di `main`. **Belum di-push.**
+Commit `cfa1cd4` (kode) dan `b3f98a9` (docs Docker) di `main`.
+**8 commit lokal belum di-push.**
 
 ## Mulai dari mana
 
-1. **Baca spec tahap 9** (path di atas).
-2. Jalankan **`python app.py`**, bukan `uvicorn main:app` — lihat §7. Composer
-   memanggil Gradio, dan jatah ZeroGPU kita sendiri akan habis kalau dev
-   diarahkan ke Space.
-3. Susun rencana implementasi, lalu kerjakan.
+**Kerjakan tahap 11 lebih dulu, bukan tahap 10.** Urutan di TAHAPAN.txt menaruh
+admin dashboard di depan, tapi dashboard tanpa data hanya menampilkan nol:
+grafik 14 hari kosong, tabel User Risk kosong, confusion matrix satu-satunya
+yang terisi. Seed komentar lebih dulu membuat setiap panel tahap 10 bisa
+dilihat begitu ditulis, dan halaman tonton pun langsung berisi.
 
-Urutan berkasnya sudah ditentukan di spec §5: **tiga modul murni ditulis
-test-first lebih dulu** — `lib/ml-errors.ts`, `lib/cold-start.ts`,
-`lib/reveal-cookie.ts` — karena di situlah ketiga aturan §9.0 sebenarnya
-tinggal, dan di situ pula ia bisa diuji tanpa merender apa pun.
+Aturan seed ada di §9 (tahap 11). Yang paling gampang terlewat: **dua aturan
+kapitalisasi §6 harus dipenuhi bersamaan**, dan komentarnya wajib dijalankan
+lewat layanan ML sungguhan supaya confidence dan latensi yang tersimpan asli.
+Untuk itu pakai `lib/ml.ts` (jalur server) — bukan `lib/ml-client.ts`, yang
+hanya masuk akal dari browser.
+
+Sebelum apa pun: **`docker compose up -d`**, dan kalau Docker gagal start baca
+§5.11 — sudah ada obatnya sekarang, tidak perlu menunggu admin IT.
+
+## Yang berubah di sesi keenam
+
+| | |
+|---|---|
+| `lib/ml-errors.ts` | klasifikasi galat ZeroGPU → `{ kode, pesan, bolehDicobaLagi }`. Test-first, 30 test |
+| `lib/cold-start.ts` | jeda polling berbatas: 3 detik, berhenti di 90 detik. Test-first, 12 test |
+| `lib/reveal-cookie.ts` | preferensi Moderator's View sebagai cookie `bfai_reveal`. Test-first, 18 test |
+| `lib/relative-time.ts` | "2 jam lalu". Tidak diminta spec; ditambahkan karena logika tanggal terlalu gampang salah untuk dibiarkan tanpa test |
+| `lib/ml-client.ts` | pembungkus `@gradio/client`. **Tidak pernah melempar** — semua kegagalan kembali sebagai pesan terklasifikasi |
+| `lib/watch-data.tsx` | pengambilan data yang dipakai bersama `/` dan `/watch/[videoId]` |
+| `components/watch/*` | player (dengan tampilan cadangan), meta, sidebar rekomendasi, susunan kolom |
+| `components/comments/*` | section, toggle, list, item (tampilan A & B), composer |
+| `components/ml/*` | `ml-status.tsx` (context) + `ml-status-banner.tsx` |
+| `app/error.tsx` | memajang pesan galat aslinya apa adanya — aturan 4 §9.0 |
+| `db/seed-content.ts` | 7 video, judul & channel dari oEmbed resmi YouTube. `npm run db:seed:content` |
+| `sonner` | terpasang, untuk toast |
+
+### Tiga keputusan yang menyimpang dari spec, dan alasannya
+
+1. **Tombol like/share dekoratif tidak dibuat** (spec lama §7). Angka like palsu
+   pada video channel sungguhan adalah karangan, dan tombol yang tidak melakukan
+   apa-apa mengajari pengunjung bahwa halaman ini tidak sungguhan.
+2. **`views` / `publishedAt` / `durationSec` di-seed NULL.** Butuh YouTube Data
+   API berkunci. `VideoMeta` merendernya kalau suatu saat terisi.
+3. **`components/ml/ml-status.tsx` di luar daftar berkas spec §5.** Tanpa
+   context bersama, composer tidak bisa tahu model belum siap — padahal spec
+   sendiri menuntut composer dinonaktifkan saat itu.
+
+Statistik moderasi sempat mengisi ruang like/share di `VideoMeta`, lalu
+**dicabut saat sapuan manual**: komponen itu dirender di server sehingga
+angkanya beku dan berkontradiksi dengan hitungan di kepala kolom komentar yang
+hidup. Kalau ada yang tergoda mengembalikannya, angkanya harus ikut pindah ke
+sisi klien.
 
 ## Batasan produk yang mewarnai semuanya
 
@@ -399,10 +419,52 @@ mengaku terverifikasi untuk yang hanya ditulis.
 | Unit test | **82 vitest** exit 0, `tsc` bersih |
 | Space produksi | `GET /api/health` 200 `device: cuda`; API Gradio `predict` → `judi 0.9999997`, 565 ms |
 
-**Yang TIDAK terjaga otomatis:** tidak ada satu pun test untuk route handler.
-82 vitest itu semuanya `lib/`. Seluruh bukti route di atas berasal dari sapuan
-manual — kalau seseorang mengubah route, tidak ada yang menangkapnya sampai
-tahap 12 (Playwright).
+### Ditambahkan sesi keenam (2026-08-04) — tahap 9
+
+Semua lewat aplikasi berjalan: Postgres di Docker, `python app.py` di :7860,
+`next dev` di :3000, dan browser sungguhan.
+
+| | Bukti |
+|---|---|
+| Unit test | **151 vitest** exit 0 (naik dari 82) · `tsc` bersih · `eslint` bersih · `next build` exit 0 |
+| Seed video | 7 baris, judul & channel dari oEmbed resmi |
+| **Kirim komentar judol** | chip → preflight → Gradio → simpan: `⚠ JUDI 100.0%`, masuk database, tampil di puncak daftar |
+| Komentar aman | `✓ AMAN 100.0%`, toast "Komentar terkirim." |
+| **Komentar sendiri saat toggle mati** | tampil lengkap berikut skornya, badge `KOMENTAR KAMU` — janji spec §3 terbukti |
+| **Kontrak `reveal`** | tanpa cookie, teks judi **nol** di HTML; blok `teks-diblur` 0 vs 1 saat nyala |
+| Cookie anti-kedip | `bfai_reveal=1` mengubah HTML **render pertama dari server**, bukan sesudah refetch |
+| Validasi klien | 559 byte → penghitung merah, Kirim mati, **tanpa satu pun request** |
+| Penolakan server | confidence 999 · label ngawur · latensi negatif · `prediction` hilang · video gaib · 513 byte → 400/404 berpesan |
+| Rate limit | 10× 201, ke-11 **429**, dan preflight memberi **kalimat identik** |
+| Tema | gelap `#0f0f0f` → terang `#ffffff`, aksen `#065fd4`, bahaya `#c5221f` — cocok tabel spec §7 |
+| **Kelemahan §6 tereproduksi** | chip "Salah tuduh": *"terima kasih sudah mengedukasi soal bahaya judol"* → **JUDI 99.9%** |
+
+**Aturan 3 §9.0 (tidak boleh ada infinite loop) — diukur, bukan diasumsikan.**
+Dengan layanan ML dimatikan lalu halaman dimuat ulang:
+
+```
+30 request /api/ml/health   (= BATAS_TUNGGU_MS / INTERVAL_POLL_MS, tepat)
+request terakhir  detik 89
+diperiksa lagi    detik 97  -> tidak ada request baru. BERHENTI.
+```
+
+Banner beralih ke pesan gagal + tombol manual, pesan galat terakhir tetap
+dipajang. Menekan "Periksa lagi" sesudah layanan hidup memicu **tepat satu**
+request tambahan lalu pulih penuh: banner hilang, composer aktif.
+
+Database dikembalikan bersih sesudah sapuan: 0 komentar, 0 tamu, 7 video,
+1 admin.
+
+**Yang TIDAK terjaga otomatis:** tidak ada satu pun test untuk route handler
+maupun komponen React. 151 vitest itu semuanya modul murni di `lib/`. Seluruh
+bukti route dan UI di atas berasal dari sapuan manual — kalau seseorang
+mengubahnya, tidak ada yang menangkapnya sampai tahap 12 (Playwright). Ini
+konsekuensi yang sudah ditulis terus terang di spec tahap 9 §7, bukan kelalaian.
+
+**Satu jalur yang tidak bisa diuji lokal sama sekali:** galat kuota ZeroGPU.
+Gradio lokal tidak pernah mengeluarkannya. Yang teruji adalah klasifikasinya,
+memakai string pesan asli dari §9.0 — dan itu memang bagian yang menentukan
+perlakuannya.
 
 ## Yang dikonfirmasi tentang layanan pihak ketiga (2026-07-31)
 
@@ -632,28 +694,31 @@ penyamaran karakter memang terbukti.
 | Node / npm | v24.18.0 / 11.16.0 |
 | Python venv | `C:\venvs\bfai-ml` — **di luar repo** (§5.8) |
 | Postgres lokal | Docker `localhost:5433`, `bfai:bfai@bfai`, **PostgreSQL 17.10** |
-| Next.js dev / ML dev | `localhost:3000` / `localhost:8000` |
-| `.env.local` | ada di `apps/web/`, gitignored. `DATABASE_URL` menunjuk **lokal** — URL Neon disimpan user di luar repo |
+| Next.js dev / ML dev | `localhost:3000` / `localhost:7860` |
+| `.env.local` | ada di `apps/web/`, gitignored. `DATABASE_URL` menunjuk **lokal** — URL Neon disimpan user di luar repo. Sejak sesi keenam `ML_SERVICE_URL` dan `NEXT_PUBLIC_ML_SPACE_URL` diarahkan ke `localhost:7860` |
 
 ```bash
 docker compose up -d                 # dari root repo
+# Docker gagal start? -> sapu-socket-docker.ps1, lihat §5.11
 
 # dari apps/web
-npm run dev · npm test · npm run typecheck
-npm run db:generate · db:migrate · db:seed · db:studio
+npm run dev · npm test · npm run typecheck · npm run lint
+npm run db:generate · db:migrate · db:seed · db:seed:content · db:studio
 
-# dari services/ml
-C:/venvs/bfai-ml/Scripts/python.exe -m uvicorn main:app --reload --port 8000
-C:/venvs/bfai-ml/Scripts/python.exe app.py          # + UI Gradio di :7860
+# dari services/ml — PAKAI INI, bukan uvicorn
+C:/venvs/bfai-ml/Scripts/python.exe app.py          # UI Gradio :7860, FastAPI :7860/api
 RUN_MODEL_TESTS=1 C:/venvs/bfai-ml/Scripts/python.exe -m pytest
+
+# uvicorn main:app --port 8000 masih jalan, tapi TIDAK punya API Gradio,
+# sehingga composer di web tidak akan berfungsi terhadapnya.
 ```
 
-**Sejak tahap 9, pakai `app.py` — bukan uvicorn.** Composer memanggil API
-Gradio, yang hanya ada di `app.py`. Arahkan keduanya ke proses yang sama:
+**Pakai `app.py`, bukan uvicorn.** Composer memanggil API Gradio, yang hanya ada
+di `app.py`. `.env.local` sudah diarahkan ke proses yang sama:
 
 ```
-ML_SERVICE_URL=http://localhost:7860/api
-NEXT_PUBLIC_ML_SPACE_URL=http://localhost:7860
+ML_SERVICE_URL=http://localhost:7860/api        # dengan /api
+NEXT_PUBLIC_ML_SPACE_URL=http://localhost:7860  # tanpa /api
 ```
 
 Dua alasannya: jatah ZeroGPU kita sendiri (±5/hari) akan habis sebelum satu
@@ -661,8 +726,12 @@ komponen selesai diuji kalau dev diarahkan ke Space, dan banner cold start jadi
 melaporkan kesiapan proses yang sama dengan yang dipanggil composer. Bentuknya
 persis produksi.
 
-Container `bfai-postgres` berjalan; `videos` dan `comments` kosong, siap seed.
-Volume `yt-comment-filter-ai_bfai-pgdata` bertahan meski Docker restart.
+Untuk menguji terhadap Space sungguhan, kembalikan `NEXT_PUBLIC_ML_SPACE_URL`
+ke `https://antonius38-byte-filter-ai.hf.space` — dan sadari jatahnya terbakar.
+
+Container `bfai-postgres` berjalan; `videos` berisi 7 baris, `comments` kosong
+dan siap seed tahap 11. Volume `yt-comment-filter-ai_bfai-pgdata` bertahan meski
+Docker restart.
 
 **Kalau melanjutkan dari mesin lain:** Postgres lokal, model ByT5, dan
 `.env.local` **tidak ikut pindah**. Di lingkungan cloud kamu tidak bisa
@@ -695,37 +764,65 @@ apps/web/src/
   db/index.ts            pilih driver otomatis; deteksi Neon lewat regex .neon.tech
   db/queries.ts          SELURUH akses database ada di sini
   db/seed.ts             admin (password demo123, sengaja) + baris model
+  db/seed-content.ts     7 video; judul & channel literal dari oEmbed YouTube
   lib/session-cookies.ts TANPA import — dipakai proxy
   lib/session.ts         JWT (jose). Jangan diimpor dari proxy
   lib/auth.ts            getViewer, getOrCreateGuestUser, bcrypt
-  lib/ml.ts              klien layanan ML, penanganan 503 cold start
+  lib/ml.ts              klien ML JALUR SERVER. Memotong kuota Space — satu jatah
+                         untuk seluruh dunia. Admin Check Text & seed saja
+  lib/ml-client.ts       klien ML JALUR BROWSER (@gradio/client). Tiap pengunjung
+                         bawa jatahnya sendiri. TIDAK PERNAH melempar
+  lib/ml-errors.ts       galat ZeroGPU -> kode + pesan + boleh retry. Di sinilah
+                         keempat aturan §9.0 sebenarnya tinggal
+  lib/cold-start.ts      jeda polling berbatas. Batasnya di sini, BUKAN di useEffect
+  lib/reveal-cookie.ts   cookie bfai_reveal. TANPA import (pelajaran §5.4)
+  lib/relative-time.ts   "2 jam lalu", murni & bisa disuntik jam
   lib/validation.ts      batas 512 byte — cermin validate_text() Python
   lib/risk.ts            persen risiko + SAFE/WARNING/DANGEROUS
   lib/api.ts             helper HTTP murni, TANPA import
   lib/guards.ts          requireAdmin
   lib/comments.ts        bentuk komentar + aturan reveal
-  app/api/               12 route handler; 3 menyentuh ML:
+  lib/prediction.ts      memeriksa BENTUK laporan browser, bukan penilaiannya
+  lib/watch-data.tsx     pengambilan data bersama `/` dan `/watch/[videoId]`
+  app/page.tsx           video pertama menurut sortOrder — sengaja bukan daftar
+  app/watch/[videoId]/   getVideo + notFound(). params adalah Promise (§5.3)
+  app/error.tsx          memajang pesan galat aslinya — aturan 4 §9.0
+  app/api/               13 route handler; 3 menyentuh ML:
                          comments (POST), admin/check-text, ml/health
+  components/watch/      player (+ tampilan cadangan), meta, sidebar, susunan
+  components/comments/   section (state), toggle, list, item (tampilan A & B),
+                         composer (validasi -> preflight -> Gradio -> simpan)
+  components/ml/         ml-status.tsx (context, dibagi banner & composer)
+                         ml-status-banner.tsx
 
 legacy/streamlit/        ARSIP SKRIPSI — jangan diubah sama sekali
 ```
+
+**Dua klien ML, dan keduanya tidak boleh tertukar.** `lib/ml.ts` dipanggil
+server tanpa `X-IP-Token`, jadi yang terpotong kuota **Space** — satu jatah
+untuk seluruh dunia. `lib/ml-client.ts` dipanggil browser, dan HF menyisipkan
+token itu berdasarkan pemanggilnya. Memakai yang pertama untuk jalur pengunjung
+meruntuhkan seluruh rancangan §1.
 
 **Server Component memanggil `db/queries.ts` langsung**, jangan `fetch` ke route
 handler sendiri — keduanya di proses yang sama.
 
 ---
 
-# 9. Tahap berikutnya — backend sudah beres, mulai dari sini
+# 9. Tahap berikutnya — tahap 9 sudah beres, mulai dari tahap 11
 
-> **Bagian ini sekarang diringkas oleh spec sesi kelima.** Yang di bawah tetap
-> berlaku sebagai sumber aturan §9.0 dan daftar pesan galat ZeroGPU, tapi
-> keputusan tahap 9 yang mengikat — routing, cookie `bfai_reveal`, kode galat,
-> batas polling, daftar berkas — ada di
+> **Tahap 9 dan 9.0 selesai** (sesi keenam, commit `cfa1cd4`). Bagian §9.0 di
+> bawah **dipertahankan sebagai kontrak, bukan sebagai daftar tugas**: keempat
+> aturannya berlaku untuk setiap UI yang ditulis sesudah ini juga — admin
+> dashboard tahap 10 tunduk pada aturan yang sama. Daftar pesan galat ZeroGPU
+> di bawah adalah sumber kasus uji `lib/ml-errors.test.ts`; kalau HF mengubah
+> kalimatnya, test itu yang harus ikut.
+>
+> Keputusan tahap 9 yang mengikat ada di
 > `docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md`.
-> Kalau keduanya bentrok, **spec yang menang** (ia lebih baru dan disetujui user
-> per bagian).
+> Kalau ia bentrok dengan spec 2026-07-30, **spec tahap 9 yang menang**.
 
-### ⚠️ Tahap 9.0 — Error handling. Kerjakan ini sebagai bagian tahap 9, bukan sesudahnya.
+### ⚠️ Tahap 9.0 — Error handling. Kontrak untuk SELURUH UI, bukan hanya tahap 9.
 
 **Instruksi user, 2026-07-31 (sesi keempat), dan ini permintaan langsung:**
 
@@ -735,7 +832,9 @@ handler sendiri — keduanya di proses yang sama.
 > itu, tampilkan saja error beserta deskripsinya, itu lebih baik dari pada diam
 > saja di satu page"
 
-Empat aturan yang lahir dari situ, dan semuanya mengikat:
+Empat aturan yang lahir dari situ, dan semuanya mengikat. **Di mana masing-masing
+sudah dipenuhi di tahap 9**, supaya tahap 10 bisa meniru bentuknya alih-alih
+menemukan ulang:
 
 1. **Batas kuota harian harus jadi peringatan yang jelas**, bukan kegagalan
    anonim. Pengunjung anonim habis setelah ±5 inferensi (§1.5), jadi ini bukan
@@ -753,6 +852,13 @@ Empat aturan yang lahir dari situ, dan semuanya mengikat:
 4. **Galat yang belum ditangani tetap ditampilkan apa adanya**, lengkap dengan
    keterangannya. Halaman yang diam adalah kegagalan yang lebih buruk daripada
    pesan yang jelek. Jangan ada `catch` yang menelan.
+
+| Aturan | Di mana ia hidup sekarang |
+|---|---|
+| 1 | `lib/ml-errors.ts` kode `kuota` — pesan asli HF diteruskan utuh + `SARAN_KUOTA` |
+| 2 | `lib/ml-client.ts` **tidak pernah melempar**; `components/toaster.tsx` terpasang sekali di layout. Kalau Toaster dilepas, `toast.error()` berhenti menampilkan apa pun **tanpa melempar galat** — halaman kembali diam persis seperti yang dilarang |
+| 3 | `lib/cold-start.ts` (dua rem: waktu **dan** jumlah percobaan), dan `bolehDicobaLagi: false` untuk `kuota` |
+| 4 | kode `lain` membawa teks aslinya; `app/error.tsx` memajang `error.message` |
 
 **Yang sudah diketahui dan memudahkan pekerjaan ini:**
 
@@ -783,31 +889,18 @@ galat validasi lewat `/call/` berubah dari `null` jadi pesan lengkap. Dibatalkan
 hanya karena di luar cakupan sesi itu, bukan karena gagal. Handler UI Gradio
 tetap perlu `raise gr.Error` supaya halaman Space sendiri tetap punya toast.
 
-### Tahap 9 — UI watch page (bintang utama)
+### ✅ Tahap 9 — UI watch page — SELESAI
 
-Layout YouTube: player + meta kiri, sidebar rekomendasi kanan, komentar di bawah.
+Sudah dikerjakan sesi keenam. Yang tersisa dari bagian ini hanyalah dua koreksi
+terhadap catatan lama, supaya tidak menyesatkan:
 
-**Moderator's View** — disetujui user lewat mockup, dua keadaan satu toggle:
-- **Mati (default):** komentar terblokir jadi satu baris abu-abu
-  `🛡️ Komentar disembunyikan oleh sistem moderasi · Tampilkan`
-- **Nyala:** kartu bergaris merah kiri, teks diblur (klik untuk buka), badge
-  `⚠ JUDI 99.7%` + waktu inferensi. Komentar aman dapat badge hijau.
-
-Preferensi toggle di localStorage. Tema terang/gelap (`next-themes`, ikut sistem),
-palet YouTube ada di spec §7.
-
-Banner cold start: cek `/api/ml/health`; kalau `model_loaded` false, tampilkan
-pesan dan **nonaktifkan input** — kalau tidak, pengunjung kehilangan ketikannya.
-**Membaca komentar tidak boleh bergantung pada layanan ML.** Kalau pengecekan
-itu dibuat berulang, baca aturan 3 di §9.0 lebih dulu — dan ingat catatan Neon
-di §4: jangan ada polling yang menyentuh database.
-
-Alur composer, sesudah §1: browser memanggil API Gradio Space **langsung**
-(`@gradio/client`, endpoint `predict`, argumen `teks`), lalu mengirim hasilnya
-ke `POST /api/comments`. Trade-off integritasnya sudah dicatat di §1 — browser
-yang melaporkan labelnya sendiri, dan itu bisa dipalsukan.
-
-Mockup yang disetujui ada di `.superpowers/brainstorm/*/content/*.html` (gitignored).
+- **Preferensi toggle ada di cookie `bfai_reveal`, bukan localStorage.** Catatan
+  lama salah, dan alasannya bukan selera: teks komentar yang diblokir tidak
+  pernah meninggalkan server kecuali diminta, jadi server harus tahu
+  preferensinya **sebelum** merender. Dengan localStorage, pengunjung yang
+  meninggalkan toggle menyala selalu melihat baris abu-abu dulu lalu berkedip.
+- **Mockup** yang disetujui ada di `.superpowers/brainstorm/*/content/*.html`
+  (gitignored — tidak ikut kalau repo di-clone di mesin lain).
 
 ### Tahap 10 — Admin dashboard
 
@@ -816,27 +909,36 @@ paling berisiko. Lalu Model Evaluation (heatmap confusion matrix dari database),
 User Risk (**tabel** bisa dicari & disortir, bukan tumpukan kartu), Check Text,
 dan **Keterbatasan Model** (§6 — jangan diperhalus jadi basa-basi).
 
-### Tahap 11 — Seed konten
+### Tahap 11 — Seed konten ← **KERJAKAN INI DULU, SEBELUM TAHAP 10**
 
-7 video sudah diverifikasi bisa di-embed (oEmbed 200):
+**Video: ✅ selesai.** `db/seed-content.ts`, 7 baris, `npm run db:seed:content`,
+idempoten. Judul dan channel dibaca dari oEmbed resmi YouTube lalu **ditulis
+sebagai literal** — bukan diambil saat seed berjalan, supaya perintahnya jalan
+tanpa jaringan dan hasilnya tidak berubah diam-diam kalau pemiliknya mengedit
+judul. Thumbnail langsung dari `https://i.ytimg.com/vi/<id>/mqdefault.jpg`,
+tidak disimpan.
 
-| # | Video ID | Channel |
-|---|---|---|
-| 1 | `PpU1Rxqka5s` | Ferry Irwandi |
-| 2 | `HQ8wKKeVMc4` | Neuron |
-| 3 | `ng1zfvFFm4s` | CNN Indonesia |
-| 4 | `UbdzEsJCB8A` | MALAKA |
-| 5 | `K7Dka1s8Bek` | Pertajam Pola Pikir |
-| 6 | `MsuHPBsiPok` | CURHAT BANG Denny Sumargo |
-| 7 | `kM99uBssHvQ` | tvOneNews |
+> `docs/daftar-video-youtube.txt` hanya berisi **URL**, bukan judul — catatan
+> lama di sini keliru. Judulnya sekarang ada di `db/seed-content.ts`.
 
-Judul lengkap di `docs/daftar-video-youtube.txt`.
-Thumbnail `https://i.ytimg.com/vi/<id>/mqdefault.jpg` — tidak perlu disimpan.
+**Komentar: ⬜ belum.** ±40 komentar, dan aturannya semua mengikat:
 
-Aturan: ±40 komentar **dijalankan lewat layanan ML sungguhan** (confidence dan
-latency harus asli) · `created_at` **disebar mundur 14 hari** supaya grafik
-Overview terisi · semua `is_seed = true` · **dua aturan kapitalisasi di §6 wajib
-dipenuhi bersamaan** · profil risiko user bervariasi supaya tabel User Risk berisi.
+- **Dijalankan lewat layanan ML sungguhan** — confidence dan latency harus asli.
+  Pakai `lib/ml.ts` (jalur server), **bukan** `lib/ml-client.ts`.
+- `created_at` **disebar mundur 14 hari** supaya grafik Overview tahap 10 terisi.
+- Semua `is_seed = true`, kalau tidak cron pembersih menghapusnya dalam 3 hari.
+- **Dua aturan kapitalisasi §6 wajib dipenuhi bersamaan:** komentar judi ditulis
+  **huruf kecil** (kalau berkapital ia lolos), dan komentar aman yang menyebut
+  judi/judol ditulis **sentence case** (kalau huruf kecil ia justru tertuduh).
+- Profil risiko user bervariasi supaya tabel User Risk tahap 10 berisi.
+
+**Kenapa sebelum tahap 10:** dashboard tanpa data hanya menampilkan nol. Grafik
+14 hari kosong, User Risk kosong, dan satu-satunya yang terisi adalah confusion
+matrix — yang datang dari tabel `models`, bukan dari komentar. Seed lebih dulu
+membuat tiap panel bisa dilihat begitu ditulis.
+
+> Sesi keenam sempat memasukkan 13 komentar uji lalu **menghapusnya kembali**.
+> Database sekarang: 0 komentar, 0 tamu, 7 video, 1 admin.
 
 ### Tahap 12 & 14
 
@@ -858,10 +960,10 @@ dihapus saat menulis ulang, itu bagian terkuatnya.**
 | Cek pricing HF | ✅ Docker berbayar, Gradio hanya ZeroGPU |
 | Cek pricing Neon & Vercel | ✅ selesai, angkanya di §4 |
 | Akun Neon + `DATABASE_URL` | ✅ **selesai**, sudah migrasi + seed |
-| Buat Space + Secret + token | ✅ selesai (Space kini `RUNTIME_ERROR`) |
+| Buat Space + Secret + token | ✅ selesai, Space `RUNNING` di zero-a10g |
 | Hapus Variable `ML_DEVICE` di Space | ✅ selesai 2026-07-31, dikonfirmasi lewat `diag` |
-| **Exclusion Kaspersky untuk Docker** | ⬜ **belum** — Docker sekarang hanya jalan selama proteksi di-pause, dan itu sementara. Perlu exclusion tetap untuk `%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`, proses `com.docker.backend.exe` + `Docker Desktop.exe`. Rinciannya §5.11. Kalau KES-nya dikelola admin IT, harus lewat mereka |
-| Akun **Vercel**, root dir `apps/web` | ⬜ belum — **tunggu tahap 9**. `ML_SERVICE_URL` harus berakhiran `/api`, **dan `ML_API_KEY` wajib diisi** — Space produksi memakainya. Kalau terlewat gejalanya menipu: komentar pengunjung tetap jalan (jalur browser tidak lewat situ), tapi admin Check Text mati sendirian |
+| **Exclusion Kaspersky untuk Docker** | ⬜ **belum**, tapi **tidak lagi memblokir**. Sejak 2026-08-04 ada `sapu-socket-docker.ps1` yang menghidupkan Docker tanpa menyentuh Kaspersky (§5.11). Exclusion tetap satu-satunya penyembuhan — tanpa itu gejalanya kambuh tiap restart Docker. Perlu `%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`, proses `com.docker.backend.exe` + `Docker Desktop.exe`. KES di mesin ini **dikelola terpusat** (`klnagent` + `kladminserver` jalan), jadi hampir pasti harus lewat admin IT |
+| Akun **Vercel**, root dir `apps/web` | ⬜ **belum, dan sekarang sudah bisa** — tahap 9 selesai, aplikasinya punya halaman untuk dilihat. `ML_SERVICE_URL` harus berakhiran `/api`, `NEXT_PUBLIC_ML_SPACE_URL` **tanpa** `/api`, **dan `ML_API_KEY` wajib diisi** — Space produksi memakainya. Kalau `ML_API_KEY` terlewat gejalanya menipu: komentar pengunjung tetap jalan (jalur browser tidak lewat situ), tapi admin Check Text mati sendirian |
 | Rapikan repo model HF | ⬜ belum — **kalau isi `Model_ByT5_v1/` dipindah ke root, `HF_SUBFOLDER` harus diubah barengan** |
 
 **Batasan user yang mengikat:** tanpa biaya apa pun, tanpa kartu.
@@ -882,8 +984,23 @@ dihapus saat menulis ulang, itu bagian terkuatnya.**
 - **RAM Render free** tidak disebut di dokumentasi resmi Render; 512 MB itu
   angka pihak ketiga.
 - **Dockerfile belum pernah di-build** sekali pun.
-- **Cold start ±40 detik masih perkiraan.** Angka 2.8 detik lokal tidak mewakili
-  — di lokal model sudah ter-cache di disk.
-- **Latensi inferensi**: sesi ini mengukur **1.8–7.5 detik** di CPU laptop,
-  lebih lambat dari 0.4–2.4 detik yang tercatat sesi sebelumnya. Ukur ulang di
-  lingkungan produksi, jangan pakai angka lama.
+- **Cold start ±40 detik masih perkiraan**, dan angka itu **tertulis di banner
+  yang dilihat pengunjung** (`app/api/ml/health/route.ts`). Angka 2.8 detik
+  lokal tidak mewakili — di lokal model sudah ter-cache di disk. Kalau
+  pengukuran produksi nanti jauh berbeda, kalimat banner itu ikut diperbaiki.
+- **Latensi inferensi**: sangat bergantung keadaan. Terukur **1.8–7.5 detik** di
+  CPU laptop (sesi kelima), **11.2 detik** untuk inferensi pertama sesudah
+  `app.py` baru hidup, lalu **1.6–8.4 detik** sesudahnya (sesi keenam) — semua
+  di CPU. Di Space GPU: **740 ms** panggilan pertama, **33 ms** saat panas.
+  Jangan memakai angka lokal untuk apa pun yang menyangkut produksi.
+- **Perilaku UI saat galat kuota ZeroGPU**, dan ini yang paling mungkin dilihat
+  recruiter. Klasifikasinya teruji dengan string pesan asli, tapi jalurnya tidak
+  pernah terpicu sungguhan di browser — Gradio lokal tidak mengeluarkan galat
+  itu. Baru akan terbukti sesudah deploy, saat seseorang menghabiskan ±5
+  inferensinya.
+- **Sambungan komponen ke modul murni** tidak terjaga test sampai tahap 12.
+  151 vitest semuanya `lib/`; tidak ada test komponen maupun route handler.
+- **Tampilan visual belum pernah dilihat sebagai gambar.** Sapuan sesi keenam
+  memverifikasi lewat DOM dan computed style (warna, class tema, keadaan
+  disabled), bukan screenshot — panel browser tidak bisa menampilkan frame.
+  Tata letaknya belum pernah dinilai mata siapa pun.
