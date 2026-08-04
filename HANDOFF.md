@@ -1,41 +1,153 @@
 # Handoff — Byte Filter AI
 
-**Diperbarui:** sesi 2026-08-04 (sesi keenam)
+**Diperbarui:** sesi 2026-08-04 (sesi ketujuh)
 
 ---
 
-# ✅ Tahap 9 & 11 selesai & terverifikasi — berikutnya tahap 10 (admin dashboard)
+# ✅ Tahap 9, 10 & 11 selesai & terverifikasi — berikutnya tahap 12 (E2E Playwright)
 
-Halaman tonton hidup: pemutar, meta, sidebar, kolom komentar, Moderator's View,
-composer yang memanggil Space dari browser, banner cold start, tema
-terang/gelap, dan keempat aturan error handling §9.0. Diuji lewat aplikasi
-berjalan dengan Postgres dan model nyata, bukan hanya unit test — rinciannya
-di §4.
+Halaman tonton hidup, dan sekarang admin dashboard juga: login, sidebar, Model
+Evaluation, Manage User berikut riwayat komentar per user, dan Check Text.
+Semuanya diuji lewat aplikasi berjalan dengan Postgres dan model nyata —
+rinciannya di §4.
 
-Commit `cfa1cd4` (kode) dan `b3f98a9` (docs Docker) di `main`.
-**8 commit lokal belum di-push.**
+Pekerjaan sesi ketujuh ada di commit `aef6ec1` (spec) dan `4036d64` (kode).
+**Belum di-push.**
+
+## ⚠️ Satu keputusan user sesi ini yang mencabut keputusan lama
+
+Kata user, 2026-08-04:
+
+> "ini merupakan hasil dari skripsi saya model yang saya latih dari data yang
+> saya kumpulkan sendiri dari video asli dan komentar asli, anda tidak berhak
+> sama sekali mencampuri urusan modelnya, dan tidak berhak memberikan warning
+> tambahan kecuali itu memang sudah ada di project awal saya yang menggunakan
+> streamlit"
+
+Akibatnya, dan **semuanya mengikat**:
+
+- **Panel "Keterbatasan Model" TIDAK dibuat, dan keputusan lama yang
+  memerintahkannya sudah dicabut.** Ia tercatat di §6 di bawah dan di spec
+  2026-07-30 §7 sebagai keputusan user 2026-07-31; keputusan itu tidak berlaku
+  lagi. **Jangan hidupkan kembali.**
+- **Tidak ada eksperimen baru terhadap model.** Usul menulis
+  `experiments/tanda-baca.py` untuk mengukur §6.1 dibatalkan.
+- **Halaman Overview dibatalkan** — tidak ada di admin Streamlit. Batas ukurnya:
+  apa pun yang tidak ada di `legacy/streamlit/src/pages.py` tidak masuk kecuali
+  user memintanya sendiri.
+
+§6 dan §6.1 **tetap ada di dokumen ini** karena temuannya benar dan berguna
+untuk memahami perilaku model saat men-seed. Yang dicabut adalah memajangnya
+di aplikasi, bukan mencatatnya di sini.
+
+## Menyalakan lingkungan kerja
+
+Tiga proses, dan ketiganya harus hidup sebelum apa pun bisa diuji:
+
+```bash
+# 1. Postgres. Kalau Docker gagal start, JANGAN debug — jalankan ini lalu ulangi:
+#    powershell -ExecutionPolicy Bypass -File C:\Users\USER\Documents\project\sapu-socket-docker.ps1
+docker compose up -d
+
+# 2. Layanan ML. HARUS app.py, bukan uvicorn — composer memanggil API Gradio.
+cd services/ml && C:/venvs/bfai-ml/Scripts/python.exe app.py
+
+# 3. Web
+cd apps/web && npm run dev
+```
+
+Cek kesiapan: `curl localhost:7860/api/health` dan `curl localhost:3000/api/ml/health`.
+
+Docker di mesin ini punya jebakan yang sudah dipetakan — baca §5.11 dan §5.11b
+**sebelum** mencoba memperbaikinya sendiri. Ringkasnya: ia gagal start tiap kali
+sesudah dimatikan, obatnya satu skrip 10 detik, dan penyebab akarnya **belum
+pasti**. Jangan ulangi jalan buntu yang sudah tercatat di sana.
 
 ## Mulai dari mana
 
-**Tahap 10 — admin dashboard.** Datanya sudah ada dan sengaja dibuat bervariasi
-supaya tiap panel punya sesuatu untuk ditampilkan: grafik 14 hari terisi penuh
-(2–4 komentar per hari), tabel User Risk punya ketiga tingkat (3 DANGEROUS,
-2 WARNING, 6 SAFE), dan rata-rata latensi berasal dari inferensi sungguhan.
-Endpoint-nya sudah siap dan sudah diuji sejak tahap 8.
+**Tahap 12 — E2E Playwright.** Satu alur, sudah ditetapkan: buka watch page →
+kirim komentar judol → tidak muncul di daftar publik → nyalakan Moderator's View
+→ muncul sebagai kartu merah berskor.
 
-Dua hal yang mengikat di tahap 10 dan gampang terlewat:
+Ini pekerjaan yang paling dibutuhkan sekarang, dan alasannya konkret: **tidak ada
+satu pun test untuk route handler maupun komponen React.** 190 vitest yang ada
+semuanya modul murni `lib/`. Seluruh bukti UI dan route di §4 berasal dari sapuan
+manual — kalau seseorang mengubahnya, tidak ada yang menangkapnya.
 
-1. **Keempat aturan §9.0 berlaku juga di sini** — dashboard bukan pengecualian.
-   Tabel di §9 memperlihatkan di mana masing-masing sudah hidup di tahap 9;
-   tiru bentuknya, jangan temukan ulang.
-2. **Panel "Keterbatasan Model" jangan diperhalus jadi basa-basi.** Angkanya
-   dibaca dari `services/ml/experiments/hasil-kapitalisasi.json`, bukan diketik
-   ulang. Dan sekarang ada temuan kedua yang layak masuk: **tanda baca** (§6.1).
+Sesudah tahap 12: **13** (deploy, bagian user) → **14** (README Inggris +
+screenshot). **Tahap 14 wajib menyebut URL `/admin` beserta kredensial
+`admin` / `demo123`** — tidak ada tautan menuju admin di mana pun (keputusan
+user), jadi tanpa README dashboard itu tidak akan pernah dibuka siapa pun.
 
-Sebelum apa pun: **`docker compose up -d`**, dan kalau Docker gagal start baca
-§5.11 — sudah ada obatnya sekarang, tidak perlu menunggu admin IT.
+Kalau ada yang perlu disentuh lagi di admin, empat hal yang mengikat:
 
-## Yang berubah di sesi keenam
+1. **Keempat aturan §9.0 berlaku di sana juga.** Tabel di §9 memperlihatkan di
+   mana masing-masing hidup di tahap 9 **dan** tahap 10.
+2. **Check Text memakai `lib/ml.ts`** (jalur server), bukan `lib/ml-client.ts`.
+   Ini satu-satunya tempat di aplikasi yang memang boleh memotong kuota Space.
+3. **Jangan tambahkan section yang tidak ada di Streamlit** — lihat peringatan
+   di puncak dokumen ini.
+4. **Perlindungan hapus user jangan dilemahkan.** Aturannya di
+   `lib/user-delete.ts` dan dipakai UI serta server; kredensial admin dipajang
+   di form login, jadi tanpa itu satu pengunjung bisa mengosongkan demo.
+
+## Yang berubah di sesi ketujuh
+
+Tahap 10 dikerjakan penuh. Spec-nya
+`docs/superpowers/specs/2026-08-04-tahap-10-admin-dashboard-design.md`; kalau ia
+bentrok dengan spec 2026-07-30, **spec tahap 10 yang menang**.
+
+| | |
+|---|---|
+| `app/admin/login/` | form login, di luar route group supaya tidak ikut dijaga |
+| `app/admin/(panel)/` | layout berpenjaga + 4 halaman: `/admin` (Model Evaluation), `/admin/users`, `/admin/users/[id]`, `/admin/check-text` |
+| `components/admin/*` | nav, login form, model picker/summary/per-label/heatmap, tabel risiko, badge+bar risiko, tombol hapus, kartu riwayat, form check text |
+| `lib/user-table.ts` | filter + sortir tabel. Test-first, 17 test |
+| `lib/model-metrics.ts` | 5 desimal, NULL → `—`, confusion matrix dari tp/fp/fn/tn. Test-first, 15 test |
+| `lib/user-delete.ts` | aturan penolakan hapus. **Satu aturan, dipakai UI & server**. Test-first, 5 test |
+| `lib/fetch-json.ts` | **diekstrak** dari `comment-composer.tsx` — tiga komponen baru butuh perlakuan galat yang sama persis. Test-first, 8 test |
+| `lib/guards.ts` | `+requireAdminPage()` — mengalihkan ke login, bukan membalas 401 |
+| `db/queries.ts` | `+getUserById`, `+commentsByUser`, `+deleteUserById`, dan field aditif `hasSeedComments` di `UserRiskRow` |
+| `DELETE /api/admin/users/[id]` | endpoint baru, satu-satunya tambahan route |
+| `globals.css` | `+--warning` (dan soft/line-nya) |
+
+### Empat keputusan sesi ini, dan alasannya
+
+1. **Server-first.** Ketiga halaman Server Component yang memanggil
+   `db/queries.ts` langsung; route handler hanya untuk aksi. Akibatnya
+   `GET /api/admin/overview`, `/models`, dan `/users` **tidak dipanggil UI mana
+   pun** — dan itu keputusan user: ketiganya dibiarkan hidup karena tipis, sudah
+   terverifikasi tahap 8, dan `overviewStats()` tetap punya pemanggil lewatnya.
+2. **Perlindungan seed tanpa migrasi.** User dilindungi bila punya ≥1 komentar
+   `is_seed`. Tabel `users` sengaja **tidak** diberi kolom `is_seed`: itu akan
+   jadi sumber kebenaran kedua untuk fakta yang sama, dan keduanya pasti
+   menyimpang suatu saat.
+3. **Token `--warning` ditambahkan.** Tingkat risiko ada tiga (`lib/risk.ts`)
+   sementara palet spec §7 hanya punya `safe` dan `danger` — spec itu menjelaskan
+   halaman tonton, yang cuma punya dua keadaan. Tanpa warna ketiga, WARNING dan
+   DANGEROUS tidak bisa dibedakan sekilas. Streamlit memang memakai oranye
+   (`pages.py:236`).
+4. **Pemilih model hanya dirender kalau model > 1.** `<select>` beropsi tunggal
+   terlihat seperti kontrol yang rusak; dengan satu baris di database yang
+   ditampilkan adalah id + badge `Aktif`. Perilakunya sama dengan Streamlit,
+   tampilannya tidak berbohong.
+
+### Dua penyimpangan dari Streamlit yang disengaja
+
+1. **Admin tidak disaring secara eksplisit.** `pages.py:225` menyaringnya;
+   di sini `innerJoin` ke `comments` sudah menghasilkan efek yang sama tanpa
+   aturan tambahan — akun admin punya 0 komentar sehingga tidak muncul.
+   Aturan penolakan hapus untuk admin **tetap ada di server**, karena endpoint
+   `DELETE` menerima id apa pun dan tidak boleh bergantung pada tabel mana yang
+   kebetulan menampilkannya.
+2. **Confusion matrix dihitung dari database, bukan PNG.** `pages.py:209-212`
+   memuat `model_visuals/<id>_confusion_matrix.png`. Informasinya sama, tapi
+   gambar harus ikut di-deploy dan bisa kedaluwarsa terhadap angka di database.
+
+### Yang berubah di sesi keenam
+
+Tahap 9 (halaman tonton) dan tahap 11 (seed video + komentar) dikerjakan penuh.
+Keputusan tahap 11 dan tiga aturan penulisan seed-nya di §9.
 
 | | |
 |---|---|
@@ -50,7 +162,9 @@ Sebelum apa pun: **`docker compose up -d`**, dan kalau Docker gagal start baca
 | `components/ml/*` | `ml-status.tsx` (context) + `ml-status-banner.tsx` |
 | `app/error.tsx` | memajang pesan galat aslinya apa adanya — aturan 4 §9.0 |
 | `db/seed-content.ts` | 7 video, judul & channel dari oEmbed resmi YouTube. `npm run db:seed:content` |
+| `db/seed-comments.ts` | 40 komentar lewat model sungguhan. `npm run db:seed:comments` |
 | `sonner` | terpasang, untuk toast |
+| **§6.1 temuan baru** | **tanda baca adalah jalan pintas kedua** — satu koma membalik keputusan model, sejajar dengan kapitalisasi |
 
 ### Tiga keputusan yang menyimpang dari spec, dan alasannya
 
@@ -458,16 +572,58 @@ request tambahan lalu pulih penuh: banner hilang, composer aktif.
 Database dikembalikan bersih sesudah sapuan: 0 komentar, 0 tamu, 7 video,
 1 admin.
 
-**Yang TIDAK terjaga otomatis:** tidak ada satu pun test untuk route handler
-maupun komponen React. 151 vitest itu semuanya modul murni di `lib/`. Seluruh
-bukti route dan UI di atas berasal dari sapuan manual — kalau seseorang
-mengubahnya, tidak ada yang menangkapnya sampai tahap 12 (Playwright). Ini
-konsekuensi yang sudah ditulis terus terang di spec tahap 9 §7, bukan kelalaian.
-
 **Satu jalur yang tidak bisa diuji lokal sama sekali:** galat kuota ZeroGPU.
 Gradio lokal tidak pernah mengeluarkannya. Yang teruji adalah klasifikasinya,
 memakai string pesan asli dari §9.0 — dan itu memang bagian yang menentukan
 perlakuannya.
+
+### Ditambahkan sesi ketujuh (2026-08-04) — tahap 10
+
+Semua lewat aplikasi berjalan: Postgres di Docker, `python app.py` di :7860,
+`next dev` di :3000, dan browser sungguhan.
+
+| | Bukti |
+|---|---|
+| Otomatis | **190 vitest** exit 0 (naik dari 151) · `tsc` bersih · `eslint` bersih · `next build` exit 0 dengan 21 rute |
+| **Penjagaan** | `/admin` tanpa cookie admin → **307** ke `/admin/login`, dan respons dicari untuk `Model_ByT5_v1`, `0.99701`, `gacor_win88`, `2486`, `DANGEROUS`, `Manage User` — **nol kecocokan.** Diikuti seperti browser → mendarat di login 200 dengan kredensial demo terpajang |
+| Login | password salah **dan** username gaib → 401 dengan **kalimat identik** · benar → 200 lalu mendarat di Model Evaluation lewat form browser sungguhan |
+| Semua penjaga admin | `DELETE` dan `POST /api/admin/check-text` tanpa cookie → **401** |
+| **Model Evaluation** | angka cocok database **satu per satu**: `0.99701 / 0.99702 / 0.99701 / 0.99700`, per-label 5 desimal, dan heatmap `2486 / 0 / 9 / 517` = `82.54% / 0.00% / 0.30% / 17.16%` atas 3012 sampel. Pemilih model tidak dirender (model cuma satu) |
+| **Hapus user seed** | **403** `"User demo tidak bisa dihapus…"`, dan barisnya dicek **masih ada lewat query database** — bukan lewat UI |
+| Hapus admin | **403** `"Akun admin tidak bisa dihapus…"`, dicek masih ada di database. Diuji lewat `DELETE` langsung: akun admin tidak muncul di tabel |
+| Id tidak ada / tidak sah | **404** · `abc` dan `-5` → **400** |
+| **Hapus tamu sungguhan** | tamu dibuat lewat HTTP (cookie dari proxy → inferensi nyata → `POST /api/comments` 201), lalu dihapus **dari UI**: baris hilang, hitungan 12→11, toast *"1 komentarnya ikut terhapus"*, dan database mengonfirmasi user + komentarnya lenyap lewat cascade |
+| Konfirmasi dua langkah | seed → `Dilindungi` dengan tooltip alasan lengkap · tamu → `Hapus` → `Hapus? Ya Batal` → **Batal** kembali tanpa menghapus apa pun |
+| **Cari & sortir tanpa jaringan** | `fetch` dan `XMLHttpRequest` ditambal untuk mencatat semua request. Cari `"SANTOSO"` → 1 dari 11 (tidak peduli huruf besar-kecil) · sortir User asc/desc · sortir Terakhir → **`request: []` sepanjang seluruh interaksi** |
+| Sortir waktu benar | urutan kolom Terakhir cocok **baris demi baris** dengan `max(created_at)` di database — menyortir waktu, bukan teks |
+| Riwayat komentar | user DANGEROUS (id 12): **4 kartu JUDI ONLINE**, 0 AMAN, teks spam terbaca utuh, **`teks-diblur` nol** (konteks admin) · admin (0 komentar) → *"User ini belum memiliki riwayat komentar."* · id gaib & `abc` → **404** |
+| Check Text | dari browser: chip mengisi textarea **tanpa mengirim** · tombol mati saat kosong dan saat pending · hasil `judi · 100.00% · 11135 ms` kartu merah · teks aman → 200 `aman` · **513 byte → 400** |
+| Check Text tidak menyimpan | `COUNT(comments)` **40 → 40** sesudah dua inferensi |
+| Layanan ML dimatikan | Check Text → **503** *"Layanan AI tidak dapat dihubungi…"* diteruskan apa adanya, **tanpa retry** · ketiga halaman admin tetap **200** — membaca data tidak bergantung pada ML |
+| Tema | terang `#ffffff`/`#0f0f0f` → gelap `#0f0f0f`/`#f1f1f1`, dan token `--warning` ikut berganti `#b45309` → `#fbbf24` |
+
+Database dikembalikan bersih sesudah sapuan: 40 komentar (semuanya seed),
+12 user (1 admin + 11 tamu seed), 7 video, 1 model.
+
+**Yang TIDAK terjaga otomatis:** tidak ada satu pun test untuk route handler
+maupun komponen React. **190 vitest itu semuanya modul murni di `lib/`.** Seluruh
+bukti route dan UI di atas — tahap 9 maupun tahap 10 — berasal dari sapuan
+manual; kalau seseorang mengubahnya, tidak ada yang menangkapnya sampai
+**tahap 12** (Playwright). Ini konsekuensi yang ditulis terus terang, bukan
+kelalaian.
+
+**Satu hal yang masih belum terbukti, dan sengaja tidak diklaim.** Respons
+`/admin` tanpa cookie admin **tidak membawa data admin sama sekali** — itu
+terukur. Tapi apakah `redirect()` di layout benar-benar mencegah query di page
+anaknya *dijalankan* tidak terbukti ke arah mana pun. Karena itu setiap page
+memanggil `requireAdminPage()` sendiri; kalau layout ternyata tidak
+menghentikannya, penjagaan di page itulah yang menahan kebocoran.
+
+**Klik sintetis harness browser tidak selalu sampai ke React.** Dua klik pada
+header sortir lewat koordinat tidak mengubah apa pun, padahal `element.click()`
+pada tombol yang sama bekerja sempurna. `form_input` juga bekerja. Kalau sapuan
+berikutnya menemui tombol yang "tidak berfungsi", **uji dulu dengan
+`element.click()`** sebelum menuduh kodenya.
 
 ## Yang dikonfirmasi tentang layanan pihak ketiga (2026-07-31)
 
@@ -533,6 +689,24 @@ code `tail`. Dua-duanya sudah menghasilkan laporan "lolos" palsu di project ini.
 **5.10 `pip install gradio` menurunkan pydantic** 2.13.4 → 2.12.3. Sudah dicek
 tidak merusak apa pun.
 
+**5.12 ⚠️ `next build` merusak `next dev` yang sedang jalan.** Keduanya memakai
+direktori `.next` yang sama. Menjalankan build sementara dev server hidup
+membuat proses dev itu **tetap menjawab tapi rusak**, dan gejalanya menyesatkan
+karena tidak menyebut `.next` sama sekali:
+
+```
+500  Jest worker encountered 2 child process exceptions, exceeding retry limit
+```
+
+Halaman yang seharusnya `redirect()` malah mengembalikan halaman galat. Sudah
+memakan satu putaran di sesi ketujuh, dengan kesimpulan sementara yang salah
+(sempat terlihat seperti bug penjagaan admin).
+
+**Obatnya:** matikan dev server, `rm -rf apps/web/.next`, nyalakan ulang. Lebih
+baik lagi, jangan jalankan `next build` selama dev server hidup — matikan dulu.
+Sepupu dekat §5.5, dan sama-sama menghasilkan gejala yang tidak menunjuk ke
+penyebabnya.
+
 **5.11 ⚠️ Docker gagal start karena Kaspersky memblokir socket AF_UNIX.**
 Ini memakan sebagian besar satu sesi. Gejalanya:
 
@@ -577,10 +751,20 @@ lagi. Terbukti: Docker Desktop 4.80.0 naik, **server 29.6.1 menjawab**.
    (`%LOCALAPPDATA%\docker-secrets-engine\engine.sock`). Inilah sebabnya §5.11
    mencatat "nama layanannya berganti-ganti". Sapu **semua** direktorinya
    sekaligus.
-2. **Ini akan kambuh tiap restart Docker.** Diamati langsung: begitu Docker
-   hidup, ketiga socket dibuat ulang dan **saat itu juga** sudah tidak bisa
-   dibuka dari Windows (`ls` memberi `-????????`). Jadi bind sehat, yang rusak
-   hanya penghapusan sisa sesi sebelumnya. Sesi yang sedang berjalan aman.
+2. **Ini akan kambuh tiap restart Docker, dan tidak ada cara mematikan yang
+   mencegahnya.** Diuji berurutan: `docker desktop stop` — shutdown resmi
+   paling bersih yang ada — **tidak menghapus** satu pun socket, dan start
+   berikutnya tetap gagal. Docker memang mencoba membersihkan miliknya sendiri
+   saat keluar; percobaan itu yang diblokir, bukan cara keluarnya. Begitu Docker
+   hidup lagi, socket dibuat ulang dan **saat itu juga** sudah tidak bisa dibuka
+   dari Windows (`ls` memberi `-????????`). Jadi bind sehat; yang rusak hanya
+   penghapusan sisa sesi sebelumnya, dan sesi yang sedang berjalan aman.
+
+   **Konsekuensi praktis:** jangan mencari ritual shutdown, pindahkan usahanya
+   ke sisi menghidupkan — selalu start lewat `sapu-socket-docker.ps1`, jangan
+   dari Start menu atau tray. Dan biarkan `AutoStart` tetap `false` di
+   `%APPDATA%\Docker\settings-store.json`: kalau Docker start sendiri saat
+   login, ia gagal sebelum sempat disapu.
 
 **Bukti bahwa ini intersepsi, bukan filesystem rusak** — diuji ulang 2026-08-04
 di direktori dan detik yang sama:
@@ -592,11 +776,22 @@ di direktori dan detik yang sama:
 
 Dan Kaspersky memang hidup meski user mengira tidak pernah mengaktifkannya:
 KES 12.7.0, layanan `AVP.KES.21.19` Running, driver `KLIF.KES-21-19`, `klflt`,
-`klbackupflt`, `klpd`, `klhk`, `klwtp` semuanya Running. Ia **dikelola
-terpusat** (`klnagent` + `kladminserver` ikut jalan), jadi kemungkinan besar
-policy-nya datang dari admin IT — itu yang menjelaskan kesenjangan antara apa
-yang user rasakan dan apa yang berjalan. `afunix.sys` sendiri ada dan Running,
-jadi bukan driver yang hilang.
+`klbackupflt`, `klpd`, `klhk`, `klwtp` semuanya Running. `fltmc filters`
+(elevated) mengonfirmasi `KLIF.KES-21-19` terpasang di **4 volume** dengan
+altitude **320400** — rentang `320000–329998` milik FSFilter Anti-Virus — dan
+`WdFilter` (Defender) **tidak** ada di daftar, sehingga KLIF satu-satunya filter
+berkelas AV di mesin ini. `afunix.sys` sendiri ada dan Running, jadi bukan
+driver yang hilang.
+
+Ia dikelola Security Center yang **berjalan di mesin ini sendiri** — menu KES
+menampilkan "Managed by: localhost", dan `kladminserver` + `klnagent` memang
+lokal. Itu menjelaskan kesenjangan antara apa yang user rasakan dan apa yang
+berjalan, sekaligus berarti **tidak ada admin IT yang perlu dihubungi**:
+konsolnya ada di `Kaspersky Security Center.msc`, dan menu tray punya
+"Disable policy" untuk membuka kuncian lokal dengan cepat.
+
+**Tapi baca §5.11b sebelum bertindak atas dasar bagian ini** — bukti di atas
+membuat Kaspersky tersangka terkuat, bukan pelaku yang terbukti.
 
 Yang **tidak** bisa diuji di mesin ini: bind AF_UNIX baru dari luar Docker.
 Tidak ada runtime yang mampu — CPython Windows tidak mengekspos `AF_UNIX`, Node
@@ -614,14 +809,47 @@ Junction di direktori yang sama bisa dibuat, di-query, dan dihapus tanpa masalah
 selektif seperti itu; intersepsi keamanan justru begitu. **Jangan jalankan
 `sfc`/`DISM`**, Windows-nya tidak korup.
 
-**Yang juga berhasil:** pause proteksi Kaspersky. Solusi tetapnya tetap
-exclusion untuk `%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`,
-dan proses `com.docker.backend.exe` + `Docker Desktop.exe` — belum dikerjakan,
-lihat §10. Sapuan WSL di atas adalah obat gejala yang tidak butuh admin;
-exclusion adalah satu-satunya yang menghentikan hantunya terbentuk.
-
 Sisa direktori `run.old-*` / `*.stale-*` di `%LOCALAPPDATA%` adalah percobaan
 yang gagal. **Sudah dihapus 2026-08-04** lewat sapuan WSL yang sama.
+
+## ⚠️ 5.11b — Koreksi: "pause Kaspersky berhasil" TIDAK bertahan
+
+Sesi-sesi sebelumnya mencatat bahwa mematikan proteksi Kaspersky menyembuhkan
+masalah ini, dan catatan itu dipakai sebagai dasar untuk menyarankan exclusion.
+**Diuji ulang 2026-08-04 dan hasilnya bertentangan.**
+
+Dengan proteksi dalam keadaan **dijeda** (menu tray menampilkan "Resume
+protection"), `fsutil reparsepoint query` pada socket AF_UNIX **tetap** menjawab
+error 1920 — sementara junction di direktori yang sama tetap bisa dibuat,
+di-query, dan dihapus pada detik yang sama.
+
+Sebabnya terbaca dari daftar driver: saat proteksi dijeda, `KLIF.KES-21-19`,
+`klflt`, `klfltdev`, dan `klbackupflt` **semuanya tetap Running**. "Pause
+protection" menghentikan komponen pemindaian, bukan melepas minifilter dari
+tumpukan filesystem. Jadi pause tidak pernah menjadi uji yang sah, dan klaim
+lama itu kemungkinan salah atribusi — mungkin yang sebenarnya menolong waktu itu
+adalah direktori yang kebetulan sedang bersih.
+
+**Apa yang masih mungkin, dan apa yang belum diketahui:**
+
+- **Exclusion belum diuji, dan belum gugur.** Gagalnya pause tidak mematikan
+  peluang exclusion: keduanya subsistem berbeda. *Trusted applications*
+  dievaluasi driver-nya sendiri — begitulah "do not scan files before opening"
+  berlaku di tingkat kernel — sedangkan pause hanya menyentuh komponen proteksi.
+- **Setelan lokal KES terkunci policy.** UI-nya abu-abu seluruhnya. Dua jalan
+  membukanya: menu tray → **"Disable policy"** (cepat, tanpa MMC), atau ubah
+  policy-nya di `Kaspersky Security Center.msc`. Server-nya lokal
+  ("Managed by: localhost"), jadi tidak perlu admin IT.
+- **Uji yang benar-benar memutuskan belum dijalankan: boot Safe Mode.** Di sana
+  KLIF tidak dimuat. Kalau socket AF_UNIX bisa dibaca/dihapus di Safe Mode,
+  Kaspersky terbukti pelakunya. Kalau **tetap** 1920, maka Kaspersky bukan
+  penyebabnya sama sekali dan seluruh §5.11 harus dibongkar.
+
+**Keputusan user 2026-08-04: Docker dipertahankan.** Usul memakai Postgres
+native atau membuang Docker dari alur kerja **sudah ditolak** — jangan
+ditawarkan lagi. Sampai penyebabnya benar-benar dipastikan, `sapu-socket-docker.ps1`
+adalah cara kerjanya, dan itu sudah cukup: ia berjalan ~10 detik dan terbukti
+utuh.
 
 ---
 
@@ -667,9 +895,20 @@ Eksperimen bisa dijalankan ulang (layanan ML harus hidup):
 python services/ml/experiments/kapitalisasi.py   # -> hasil-kapitalisasi.json
 ```
 
-**Keputusan user: jangan normalisasi, dan pajang kelemahan ini** sebagai panel
-"Keterbatasan Model" di admin dashboard, memakai angka dari
-`hasil-kapitalisasi.json` — **jangan diketik ulang.**
+**Keputusan user yang masih berlaku: jangan normalisasi.** Model dipakai apa
+adanya.
+
+> ### ⚠️ Keputusan "pajang kelemahan ini di admin dashboard" SUDAH DICABUT
+>
+> Bagian ini dulu berlanjut dengan perintah membuat panel **"Keterbatasan
+> Model"** di admin dashboard, memakai angka dari `hasil-kapitalisasi.json`.
+> **User mencabutnya 2026-08-04** — lihat kutipannya di puncak dokumen ini.
+> Modelnya hasil skripsi user, dan tidak ada peringatan yang boleh ditambahkan
+> kecuali sudah ada di aplikasi Streamlit aslinya. Panel itu tidak ada di sana.
+>
+> Temuan §6 dan §6.1 **tetap dicatat di sini** karena keduanya benar dan berguna
+> untuk memahami perilaku model saat men-seed komentar (§9). Yang dilarang adalah
+> memajangnya di aplikasi. **Jangan tawarkan lagi.**
 
 Dikunci sebagai test karakterisasi di `tests/test_api.py`, kelas
 `TestKeterbatasanTerdokumentasi`. **Jangan "perbaiki" test itu** dengan mengubah
@@ -721,10 +960,11 @@ sama sifatnya**. Model tidak belajar "seperti apa promosi judi"; ia belajar
 ditulis tanpa kapital dan tanpa tanda baca, komentar wajar tidak. Temuan ini
 memperkuat §6, bukan menggantikannya.
 
-**Belum dikunci sebagai test karakterisasi.** §6 punya
-`TestKeterbatasanTerdokumentasi` di `services/ml/tests/test_api.py`; temuan ini
-layak masuk ke sana supaya tidak bisa "diperbaiki" diam-diam, tapi belum
-dikerjakan.
+**Tidak dikunci sebagai test karakterisasi, dan itu keputusan user.** Sesi
+ketujuh mengusulkan mengukurnya lewat `experiments/tanda-baca.py` supaya angkanya
+bisa dijalankan ulang seperti §6; **user menolak** — model skripsinya tidak
+dicampuri. Catatan di sini adalah satu-satunya tempat temuan ini hidup, dan itu
+cukup untuk keperluannya: menulis seed yang benar.
 
 **Konsekuensi untuk seed (tahap 11) — tiga aturan sekaligus:**
 - komentar **judi** → **huruf kecil**, kalau kapital ia lolos
@@ -838,16 +1078,32 @@ apps/web/src/
   lib/comments.ts        bentuk komentar + aturan reveal
   lib/prediction.ts      memeriksa BENTUK laporan browser, bukan penilaiannya
   lib/watch-data.tsx     pengambilan data bersama `/` dan `/watch/[videoId]`
+  lib/fetch-json.ts      bacaJson + pesanGalatServer. TANPA import. Dipakai
+                         composer DAN ketiga komponen admin — jangan disalin lagi
+  lib/user-table.ts      filter + sortir tabel User Risk. Baris tanpa nilai
+                         selalu di bawah di KEDUA arah
+  lib/model-metrics.ts   5 desimal (angka skripsi), NULL -> "—", confusion
+                         matrix dari tp/fp/fn/tn
+  lib/user-delete.ts     aturan penolakan hapus user. SATU aturan, dipakai UI
+                         (mematikan tombol) dan server (menolak)
   app/page.tsx           video pertama menurut sortOrder — sengaja bukan daftar
   app/watch/[videoId]/   getVideo + notFound(). params adalah Promise (§5.3)
   app/error.tsx          memajang pesan galat aslinya — aturan 4 §9.0
-  app/api/               13 route handler; 3 menyentuh ML:
+  app/admin/login/       form login, DI LUAR route group supaya tidak dijaga
+  app/admin/(panel)/     layout berpenjaga + Model Evaluation (/admin),
+                         users, users/[id], check-text. Nama grup tidak muncul
+                         di URL. Setiap page memanggil requireAdminPage() SENDIRI
+  app/api/               14 route handler; 3 menyentuh ML:
                          comments (POST), admin/check-text, ml/health
   components/watch/      player (+ tampilan cadangan), meta, sidebar, susunan
   components/comments/   section (state), toggle, list, item (tampilan A & B),
                          composer (validasi -> preflight -> Gradio -> simpan)
   components/ml/         ml-status.tsx (context, dibagi banner & composer)
                          ml-status-banner.tsx
+  components/admin/      nav, login-form, model-picker/summary/per-label-table/
+                         confusion-heatmap, user-risk-table (cari+sortir),
+                         risk-badge (+bar), delete-user-button (konfirmasi dua
+                         langkah), comment-history-card, check-text-form
 
 legacy/streamlit/        ARSIP SKRIPSI — jangan diubah sama sekali
 ```
@@ -863,18 +1119,20 @@ handler sendiri — keduanya di proses yang sama.
 
 ---
 
-# 9. Tahap berikutnya — tahap 9 sudah beres, mulai dari tahap 11
+# 9. Tahap berikutnya — 9, 10 & 11 sudah beres, mulai dari tahap 12
 
-> **Tahap 9 dan 9.0 selesai** (sesi keenam, commit `cfa1cd4`). Bagian §9.0 di
-> bawah **dipertahankan sebagai kontrak, bukan sebagai daftar tugas**: keempat
-> aturannya berlaku untuk setiap UI yang ditulis sesudah ini juga — admin
-> dashboard tahap 10 tunduk pada aturan yang sama. Daftar pesan galat ZeroGPU
-> di bawah adalah sumber kasus uji `lib/ml-errors.test.ts`; kalau HF mengubah
-> kalimatnya, test itu yang harus ikut.
+> **Tahap 9, 9.0, 10, dan 11 selesai.** Commit: `cfa1cd4` & `363ca70` (sesi
+> keenam), `aef6ec1` & `4036d64` (sesi ketujuh).
 >
-> Keputusan tahap 9 yang mengikat ada di
-> `docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md`.
-> Kalau ia bentrok dengan spec 2026-07-30, **spec tahap 9 yang menang**.
+> Bagian §9.0 di bawah **dipertahankan sebagai kontrak, bukan sebagai daftar
+> tugas**: keempat aturannya berlaku untuk setiap UI yang ditulis sesudah ini
+> juga. Daftar pesan galat ZeroGPU di bawah adalah sumber kasus uji
+> `lib/ml-errors.test.ts`; kalau HF mengubah kalimatnya, test itu yang harus ikut.
+>
+> Keputusan yang mengikat ada di dua spec, dan **yang lebih baru menang**:
+> `2026-08-03-tahap-9-watch-page-design.md` dan
+> `2026-08-04-tahap-10-admin-dashboard-design.md`. Keduanya menang atas spec
+> 2026-07-30.
 
 ### ⚠️ Tahap 9.0 — Error handling. Kontrak untuk SELURUH UI, bukan hanya tahap 9.
 
@@ -907,12 +1165,19 @@ menemukan ulang:
    keterangannya. Halaman yang diam adalah kegagalan yang lebih buruk daripada
    pesan yang jelek. Jangan ada `catch` yang menelan.
 
-| Aturan | Di mana ia hidup sekarang |
-|---|---|
-| 1 | `lib/ml-errors.ts` kode `kuota` — pesan asli HF diteruskan utuh + `SARAN_KUOTA` |
-| 2 | `lib/ml-client.ts` **tidak pernah melempar**; `components/toaster.tsx` terpasang sekali di layout. Kalau Toaster dilepas, `toast.error()` berhenti menampilkan apa pun **tanpa melempar galat** — halaman kembali diam persis seperti yang dilarang |
-| 3 | `lib/cold-start.ts` (dua rem: waktu **dan** jumlah percobaan), dan `bolehDicobaLagi: false` untuk `kuota` |
-| 4 | kode `lain` membawa teks aslinya; `app/error.tsx` memajang `error.message` |
+| Aturan | Jalur browser (tahap 9) | Jalur server / admin (tahap 10) |
+|---|---|---|
+| 1 | `lib/ml-errors.ts` kode `kuota` — pesan asli HF diteruskan utuh + `SARAN_KUOTA` | Check Text lewat `lib/ml.ts`, jadi yang habis kuota **Space** dan pesannya berbeda: *"Space app has reached its GPU limit."* Route mengubahnya jadi 503 berpesan; form memajangnya apa adanya |
+| 2 | `lib/ml-client.ts` **tidak pernah melempar**; `components/toaster.tsx` terpasang sekali di layout. Kalau Toaster dilepas, `toast.error()` berhenti menampilkan apa pun **tanpa melempar galat** — halaman kembali diam persis seperti yang dilarang | login gagal, Check Text gagal, hapus gagal → semuanya toast, lewat `lib/fetch-json.ts` `pesanGalatServer()` |
+| 3 | `lib/cold-start.ts` (dua rem: waktu **dan** jumlah percobaan), dan `bolehDicobaLagi: false` untuk `kuota` | admin **tidak melakukan polling apa pun**; satu request per klik, tanpa auto-retry, tombol mati selama pending |
+| 4 | kode `lain` membawa teks aslinya; `app/error.tsx` memajang `error.message` | pesan server diteruskan apa adanya; **tidak ada** `app/admin/error.tsx` supaya aturan ini hanya punya satu tempat |
+
+**Sengaja tidak ada lapisan klasifikasi kedua.** `lib/ml-errors.ts` melayani
+jalur browser karena di sana pesan Gradio harus dipetakan ke keputusan retry.
+Jalur server tidak butuh itu: `lib/ml.ts` sudah membedakan `MlRejectedError`
+(400) dari `MlUnavailableError` (503), dan meneruskan pesan aslinya memenuhi
+aturan 1 dan 4 sekaligus. Menambah klasifikasi kedua berarti dua tempat yang
+harus ikut berubah setiap kali HF mengubah kalimatnya.
 
 **Yang sudah diketahui dan memudahkan pekerjaan ini:**
 
@@ -956,12 +1221,26 @@ terhadap catatan lama, supaya tidak menyesatkan:
 - **Mockup** yang disetujui ada di `.superpowers/brainstorm/*/content/*.html`
   (gitignored — tidak ikut kalau repo di-clone di mesin lain).
 
-### Tahap 10 — Admin dashboard
+### ✅ Tahap 10 — Admin dashboard — SELESAI
 
-Sidebar nav, **Overview di depan**: 4 kartu angka + grafik batang 14 hari + user
-paling berisiko. Lalu Model Evaluation (heatmap confusion matrix dari database),
-User Risk (**tabel** bisa dicari & disortir, bukan tumpukan kartu), Check Text,
-dan **Keterbatasan Model** (§6 — jangan diperhalus jadi basa-basi).
+Dikerjakan sesi ketujuh. **Bentuknya berbeda dari yang tertulis di catatan lama**,
+dan perbedaannya adalah keputusan user, bukan penyederhanaan:
+
+| Rencana lama | Yang dibuat |
+|---|---|
+| Sidebar + **Overview di depan** (4 kartu, grafik 14 hari, user berisiko) | **Overview dibatalkan.** `/admin` mendarat di Model Evaluation, sama seperti Streamlit |
+| Panel **Keterbatasan Model** | **Dibatalkan** — lihat peringatan di §6 dan di puncak dokumen |
+| Lima section | **Tiga**, persis `page_options` di `pages.py:153` |
+| — | **Halaman login** `/admin/login`, kredensial demo dipajang di atas kolom isian |
+| — | **Riwayat komentar per user** `/admin/users/[id]`, read-only seperti `pages.py:271-307` |
+| — | **Hapus user** dengan konfirmasi dua langkah, dan perlindungan konten demo |
+
+Yang tetap seperti rencana: Model Evaluation dengan heatmap confusion matrix
+**dari database** (bukan PNG), User Risk berupa **tabel** yang bisa dicari &
+disortir, dan Check Text lewat `lib/ml.ts` (jalur server).
+
+Rinciannya di spec `2026-08-04-tahap-10-admin-dashboard-design.md`; buktinya di
+§4 "Ditambahkan sesi ketujuh".
 
 ### ✅ Tahap 11 — Seed konten — SELESAI
 
@@ -1010,8 +1289,21 @@ tidak muncul di daftar publik → nyalakan Moderator's View → muncul sebagai k
 merah berskor.
 
 **14 — README Inggris + screenshot.** README akar sekarang versi sementara
-bertanda *work in progress*, sudah memuat temuan shortcut learning — **jangan
-dihapus saat menulis ulang, itu bagian terkuatnya.**
+bertanda *work in progress*.
+
+**Dua hal yang wajib ada di README baru:**
+
+1. **URL `/admin` beserta kredensial `admin` / `demo123`.** Tidak ada tautan
+   menuju admin di mana pun — itu keputusan user, supaya halaman depan tetap
+   bersih meniru YouTube. Konsekuensinya README adalah **satu-satunya** cara
+   orang tahu dashboard itu ada.
+2. **⬜ Pertanyaan terbuka: apakah temuan shortcut learning (§6) tetap dipajang
+   di README?** README akar sekarang memuatnya, dan catatan sesi-sesi lama
+   menyebutnya "bagian terkuat". Tapi instruksi user 2026-08-04 melarang
+   peringatan tambahan tentang modelnya — dan tidak jelas apakah larangan itu
+   mencakup README atau hanya aplikasinya. **Tanyakan user, jangan putuskan
+   sendiri ke arah mana pun.** Batas ini digambar olehnya, bukan oleh dokumen
+   ini.
 
 ---
 
@@ -1025,8 +1317,8 @@ dihapus saat menulis ulang, itu bagian terkuatnya.**
 | Akun Neon + `DATABASE_URL` | ✅ **selesai**, sudah migrasi + seed |
 | Buat Space + Secret + token | ✅ selesai, Space `RUNNING` di zero-a10g |
 | Hapus Variable `ML_DEVICE` di Space | ✅ selesai 2026-07-31, dikonfirmasi lewat `diag` |
-| **Exclusion Kaspersky untuk Docker** | ⬜ **belum**, tapi **tidak lagi memblokir**. Sejak 2026-08-04 ada `sapu-socket-docker.ps1` yang menghidupkan Docker tanpa menyentuh Kaspersky (§5.11). Exclusion tetap satu-satunya penyembuhan — tanpa itu gejalanya kambuh tiap restart Docker. Perlu `%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`, proses `com.docker.backend.exe` + `Docker Desktop.exe`. KES di mesin ini **dikelola terpusat** (`klnagent` + `kladminserver` jalan), jadi hampir pasti harus lewat admin IT |
-| Akun **Vercel**, root dir `apps/web` | ⬜ **belum, dan sekarang sudah bisa** — tahap 9 selesai, aplikasinya punya halaman untuk dilihat. `ML_SERVICE_URL` harus berakhiran `/api`, `NEXT_PUBLIC_ML_SPACE_URL` **tanpa** `/api`, **dan `ML_API_KEY` wajib diisi** — Space produksi memakainya. Kalau `ML_API_KEY` terlewat gejalanya menipu: komentar pengunjung tetap jalan (jalur browser tidak lewat situ), tapi admin Check Text mati sendirian |
+| **Perbaikan Docker permanen** | ⬜ **belum, dan tidak memblokir apa pun**. `sapu-socket-docker.ps1` membuat Docker jalan normal dalam ~10 detik (§5.11). Penyebabnya **belum pasti** — klaim lama "pause Kaspersky berhasil" gugur saat diuji ulang (§5.11b). Langkah berikutnya kalau mau dilanjutkan: tray → "Disable policy" → pasang trusted application untuk kedua exe Docker → uji; atau boot Safe Mode untuk memastikan Kaspersky pelakunya. Server KES lokal ("Managed by: localhost"), **tidak perlu admin IT** |
+| Akun **Vercel**, root dir `apps/web` | ⬜ **belum, dan sekarang sudah bisa** — tahap 9 & 10 selesai, aplikasinya punya halaman publik **dan** dashboard untuk dilihat. `ML_SERVICE_URL` harus berakhiran `/api`, `NEXT_PUBLIC_ML_SPACE_URL` **tanpa** `/api`, **dan `ML_API_KEY` wajib diisi** — Space produksi memakainya. Kalau `ML_API_KEY` terlewat gejalanya menipu: komentar pengunjung tetap jalan (jalur browser tidak lewat situ), tapi **admin Check Text mati sendirian** |
 | Rapikan repo model HF | ⬜ belum — **kalau isi `Model_ByT5_v1/` dipindah ke root, `HF_SUBFOLDER` harus diubah barengan** |
 
 **Batasan user yang mengikat:** tanpa biaya apa pun, tanpa kartu.
@@ -1062,8 +1354,21 @@ dihapus saat menulis ulang, itu bagian terkuatnya.**
   itu. Baru akan terbukti sesudah deploy, saat seseorang menghabiskan ±5
   inferensinya.
 - **Sambungan komponen ke modul murni** tidak terjaga test sampai tahap 12.
-  151 vitest semuanya `lib/`; tidak ada test komponen maupun route handler.
+  **190 vitest semuanya `lib/`**; tidak ada test komponen maupun route handler.
 - **Tampilan visual belum pernah dilihat sebagai gambar.** Sapuan sesi keenam
-  memverifikasi lewat DOM dan computed style (warna, class tema, keadaan
-  disabled), bukan screenshot — panel browser tidak bisa menampilkan frame.
-  Tata letaknya belum pernah dinilai mata siapa pun.
+  **dan ketujuh** memverifikasi lewat DOM dan computed style (warna, class tema,
+  keadaan disabled, `innerText` kartu hasil), bukan screenshot — panel browser
+  tidak bisa menampilkan frame. Tata letaknya belum pernah dinilai mata siapa pun,
+  dan itu sekarang mencakup seluruh admin dashboard.
+- **Apakah `redirect()` di layout mencegah query page anaknya dijalankan.**
+  Yang terbukti: respons `/admin` tanpa cookie admin **tidak membawa data admin
+  sama sekali**. Yang tidak terbukti ke arah mana pun: apakah query-nya tetap
+  jalan di belakang. Karena itu tiap page memanggil `requireAdminPage()` sendiri —
+  kalau ternyata layout tidak menghentikannya, penjagaan itulah yang menahan.
+- **Perilaku admin saat kuota Space habis.** Check Text lewat jalur server, jadi
+  pesannya *"Space app has reached its GPU limit."* — berbeda dari pesan
+  pengunjung. Yang teruji lokal hanya jalur 503 "tidak dapat dihubungi"; kalimat
+  kuota itu sendiri belum pernah muncul sungguhan.
+- **Tabel User Risk dengan lebih dari 11 baris.** Cari dan sortir teruji pada 11
+  dan 12 baris. Belum ada `limit` maupun paginasi; kalau suatu saat rows-nya
+  ratusan, itu yang perlu dipikirkan lebih dulu.
