@@ -1,8 +1,9 @@
 ===============================================================================
  BYTE FILTER AI - TAHAPAN PENGERJAAN
  Redesign portfolio dari skripsi "yt-comment-filter-ai"
- Diperbarui: 2026-07-31
- Branch: redesign/portfolio-nextjs  (belum di-push, main masih utuh)
+ Diperbarui: 2026-08-04 (sesi ketujuh)
+ Branch: main -> origin (github.com/KuzuChis/Youtube-Filter-Byte)
+ Sisa pekerjaan agent: tahap 14. Tahap 13 butuh akun Vercel = pekerjaan user.
 ===============================================================================
 
 RINGKASAN ARSITEKTUR
@@ -103,8 +104,10 @@ RINGKASAN ARSITEKTUR
 
 
 ===============================================================================
- B. BERJALAN
+ B. SELESAI SESI KEEMPAT-KEENAM  (dulu "BERJALAN")
 ===============================================================================
+ Seluruh isi bagian ini sudah beres. Judulnya dipertahankan supaya nomor dan
+ catatan di dalamnya tetap bisa dirujuk dokumen lain.
 
 [x] 13a. RUMAH UNTUK LAYANAN ML  <- SELESAI 2026-07-31 (sesi keempat)
          Space HIDUP di ZeroGPU. Blocker lepas, tahap 9 boleh dimulai.
@@ -211,7 +214,12 @@ RINGKASAN ARSITEKTUR
           - sonner untuk toast, karena §9.0 menjadikannya penopang
           - catatan kuota ±5/hari ditampilkan ringan di muka
 
-[ ] 9.0 ERROR HANDLING  <- bagian dari tahap 9, bukan pekerjaan sesudahnya
+[x] 9.0 ERROR HANDLING  <- SELESAI 2026-08-04 (sesi keenam)
+        Keempat aturannya TETAP BERLAKU sebagai kontrak untuk setiap UI yang
+        ditulis sesudah ini - admin dashboard tahap 10 tunduk pada aturan
+        yang sama, dan tabel di HANDOFF section 9.0 memperlihatkan di mana
+        masing-masing hidup di kedua tahap.
+
         Permintaan langsung user 2026-07-31 (sesi keempat):
           - batas kuota harian HARUS jadi warning yang jelas, bukan
             kegagalan tanpa sebab (anonim habis setelah ~5 inferensi)
@@ -224,40 +232,89 @@ RINGKASAN ARSITEKTUR
         yang membuang isi galat, dan satu ide rancangan yang sempat
         diuji lalu dibatalkan: HANDOFF.md bagian 9.0.
 
-[ ] 9.  UI WATCH PAGE  <- bintang utama, SUDAH TIDAK TERHAMBAT
+[x] 9.  UI WATCH PAGE  <- SELESAI 2026-08-04 (sesi keenam)
         Player YouTube, sidebar rekomendasi bisa diklik, kolom komentar,
         Moderator's View (mati = baris abu-abu ala YouTube, nyala = kartu
         merah + blur + confidence + latensi), tema terang/gelap,
-        banner cold start.
-        Endpoint yang dibutuhkan sudah siap dan sudah diuji.
-        Terhambat bukan karena teknis, melainkan urutan yang diminta user:
-        arsitektur composer bergantung pada hasil #13a.
+        banner cold start, composer yang memanggil Space dari browser.
+
+        Tiga penyimpangan dari spec, semuanya disengaja:
+          - tombol like/share dekoratif TIDAK dibuat (angka like palsu pada
+            video channel sungguhan adalah karangan)
+          - views/publishedAt/durationSec di-seed NULL (butuh YouTube Data
+            API berkunci)
+          - components/ml/ml-status.tsx ditambahkan di luar daftar spec;
+            tanpa context bersama, composer tidak bisa tahu model belum siap
+
+        Preferensi toggle disimpan di COOKIE bfai_reveal, bukan localStorage
+        - catatan lama keliru. Server harus tahu preferensinya SEBELUM
+        merender, kalau tidak halaman berkedip. Sejak tahap 12 klaim itu
+        dijaga test E2E.
+
+        Bukti: 151 vitest saat itu, plus sapuan aplikasi berjalan.
+        Spec: docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md
 
 
 ===============================================================================
- C. ANTRE
+ C. ANTRE  ->  tinggal 13 (user) dan 14
 ===============================================================================
+ 10, 11, dan 12 sudah selesai. Yang benar-benar tersisa: 13 (butuh akun
+ Vercel = pekerjaan user) lalu 14 (README, menunggu URL live dari 13).
 
-[ ] 10. UI admin dashboard
-        Overview (4 kartu angka + grafik 14 hari + user berisiko),
-        Model Evaluation (heatmap confusion matrix dari database),
-        User Risk (tabel bisa dicari & disortir), Check Text.
-        Endpoint yang dibutuhkan sudah siap dan sudah diuji.
+[x] 10. UI admin dashboard  <- SELESAI 2026-08-04 (sesi ketujuh)
+        BENTUKNYA BERUBAH atas keputusan user, dan ini penting:
 
-[ ] 11. Seed konten (video + komentar)
-        7 video sudah terverifikasi bisa di-embed, tinggal dimasukkan.
-        ~40 komentar dijalankan lewat model sungguhan supaya confidence &
-        latency-nya asli. created_at disebar mundur 14 hari.
-        Dua aturan penulisan yang WAJIB dipenuhi bersamaan (lihat temuan #8):
+        Admin meniru legacy/streamlit/src/pages.py persis -> TIGA section:
+        Model Evaluation, Manage User, Check Text. Ditambah halaman login,
+        riwayat komentar per user, dan hapus user berkonfirmasi.
+
+        DIBATALKAN user 2026-08-04:
+          - halaman Overview (4 kartu, grafik 14 hari) - tidak ada di Streamlit
+          - panel "Keterbatasan Model" - model skripsi user tidak dicampuri,
+            dan tidak ada peringatan tambahan yang tidak ada di Streamlit
+        JANGAN dihidupkan kembali. Alasannya di HANDOFF puncak dokumen.
+
+        Bukti: 190 vitest, tsc/eslint/build bersih, dan sapuan aplikasi
+        berjalan dengan Postgres + model nyata + browser (HANDOFF section 4).
+        Spec: docs/superpowers/specs/2026-08-04-tahap-10-admin-dashboard-design.md
+
+[x] 11. Seed konten (video + komentar)  <- SELESAI 2026-08-04 (sesi keenam)
+        7 video (judul & channel dari oEmbed resmi, ditulis sebagai literal).
+        40 komentar lewat model sungguhan, rata-rata 622 ms, created_at
+        disebar penuh 14 hari. 11 diblokir, 29 tampil publik.
+        Profil risiko sengaja bervariasi: 3 DANGEROUS, 2 WARNING, 6 SAFE.
+
+        TIGA aturan penulisan yang WAJIB dipenuhi bersamaan - yang ketiga
+        DITEMUKAN justru saat menjalankan seed ini (HANDOFF section 6.1):
           - komentar judi  -> huruf kecil   (kalau kapital, lolos)
           - komentar aman yang menyebut judi/judol -> sentence case
             (kalau huruf kecil, justru tertuduh)
-        Cron pembersihnya sendiri sudah jadi & teruji di tahap 8.
+          - komentar judi  -> TANPA tanda baca (satu koma saja meloloskannya)
+        Kegagalan aturan ketiga tidak berisik: barisnya tersimpan sebagai
+        komentar aman dan tampil publik sebagai spam yang lolos filter.
+        Skrip seed karena itu melaporkan tiap ketidaksesuaian di akhir
+        keluarannya - jangan abaikan baris bertanda peringatan itu.
 
-[ ] 12. Test E2E Playwright
-        Satu alur kritis: kirim komentar judol -> tidak muncul di publik ->
-        nyalakan Moderator's View -> muncul sebagai kartu merah berskor.
-        Terhambat: #9, #10
+        Cron pembersihnya sendiri sudah jadi & teruji di tahap 8; dijalankan
+        sungguhan terhadap seed ini: 0 dihapus, semuanya selamat.
+
+[x] 12. Test E2E Playwright  <- SELESAI 2026-08-04 (sesi ketujuh)
+        DUA spec, bukan satu, supaya kegagalannya bisa dibedakan: kontrak
+        yang bocor vs layanan ML yang mati.
+
+        e2e/kontrak-reveal.spec.ts  4 test, TANPA ML. Membuktikan teks
+                                    komentar terblokir tidak pernah
+                                    meninggalkan server, tanpa perlu tahu
+                                    isi database.
+        e2e/kirim-komentar.spec.ts  1 test, BUTUH ML. Alur kritis apa adanya
+                                    dengan inferensi sungguhan di browser.
+                                    Membersihkan barisnya sendiri lewat API.
+
+        Bukti: 5 test lolos exit 0, ~40 detik, database tidak bergeser
+        (40 komentar / 12 user sebelum dan sesudah).
+
+        Jalankan: cd apps/web && npm run test:e2e
+        Rincian & tiga jebakan locator: HANDOFF section 12.
 
 [ ] 13. Deploy: HF Spaces + Vercel + Neon
         Terhambat: AKUN-AKUNMU (lihat bagian D)

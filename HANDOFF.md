@@ -4,15 +4,19 @@
 
 ---
 
-# ✅ Tahap 9, 10 & 11 selesai & terverifikasi — berikutnya tahap 12 (E2E Playwright)
+# ✅ Tahap 9, 10, 11 & 12 selesai & terverifikasi — berikutnya tahap 13 (deploy)
 
-Halaman tonton hidup, dan sekarang admin dashboard juga: login, sidebar, Model
-Evaluation, Manage User berikut riwayat komentar per user, dan Check Text.
-Semuanya diuji lewat aplikasi berjalan dengan Postgres dan model nyata —
-rinciannya di §4.
+Halaman tonton hidup, admin dashboard hidup, dan sekarang ada **5 test E2E
+Playwright** yang menjaga alur kritisnya. Semuanya diuji lewat aplikasi berjalan
+dengan Postgres dan model nyata — rinciannya di §4.
 
-Pekerjaan sesi ketujuh ada di commit `aef6ec1` (spec) dan `4036d64` (kode).
-**Belum di-push.**
+Pekerjaan sesi ketujuh: `aef6ec1` (spec tahap 10), `4036d64` (kode tahap 10),
+`ad66c74` (docs), `1454b85` (E2E tahap 12). **Belum di-push.**
+
+**Tahap 13 adalah pekerjaan user**, bukan agent: butuh akun Vercel. Lihat §10.
+Yang bisa dikerjakan agent sesudah itu adalah **tahap 14** (README Inggris +
+screenshot), tapi ia menunggu deploy karena butuh URL live dan screenshot dari
+produksi.
 
 ## ⚠️ Satu keputusan user sesi ini yang mencabut keputusan lama
 
@@ -65,19 +69,21 @@ pasti**. Jangan ulangi jalan buntu yang sudah tercatat di sana.
 
 ## Mulai dari mana
 
-**Tahap 12 — E2E Playwright.** Satu alur, sudah ditetapkan: buka watch page →
-kirim komentar judol → tidak muncul di daftar publik → nyalakan Moderator's View
-→ muncul sebagai kartu merah berskor.
+**Tahap 13 — deploy, dan ini pekerjaan user.** Butuh akun Vercel; rinciannya di
+§10. Semua yang bisa dikerjakan agent sebelum deploy sudah beres.
 
-Ini pekerjaan yang paling dibutuhkan sekarang, dan alasannya konkret: **tidak ada
-satu pun test untuk route handler maupun komponen React.** 190 vitest yang ada
-semuanya modul murni `lib/`. Seluruh bukti UI dan route di §4 berasal dari sapuan
-manual — kalau seseorang mengubahnya, tidak ada yang menangkapnya.
+**Tahap 14 — README Inggris + screenshot** menunggu tahap 13, karena butuh URL
+live dan screenshot dari produksi. **Wajib menyebut URL `/admin` beserta
+kredensial `admin` / `demo123`** — tidak ada tautan menuju admin di mana pun
+(keputusan user), jadi tanpa README dashboard itu tidak akan pernah dibuka siapa
+pun. Ada juga satu pertanyaan terbuka untuk user di sana; lihat §9 "Tahap 14".
 
-Sesudah tahap 12: **13** (deploy, bagian user) → **14** (README Inggris +
-screenshot). **Tahap 14 wajib menyebut URL `/admin` beserta kredensial
-`admin` / `demo123`** — tidak ada tautan menuju admin di mana pun (keputusan
-user), jadi tanpa README dashboard itu tidak akan pernah dibuka siapa pun.
+**Menjalankan E2E** (butuh ketiga proses hidup, termasuk `python app.py`):
+
+```bash
+cd apps/web && npm run test:e2e          # 5 test, ±40 detik
+npm run test:e2e -- e2e/kontrak-reveal.spec.ts   # yang ini tidak butuh ML
+```
 
 Kalau ada yang perlu disentuh lagi di admin, empat hal yang mengikat:
 
@@ -93,9 +99,13 @@ Kalau ada yang perlu disentuh lagi di admin, empat hal yang mengikat:
 
 ## Yang berubah di sesi ketujuh
 
-Tahap 10 dikerjakan penuh. Spec-nya
+Tahap 10 **dan** tahap 12 dikerjakan penuh. Spec tahap 10 ada di
 `docs/superpowers/specs/2026-08-04-tahap-10-admin-dashboard-design.md`; kalau ia
 bentrok dengan spec 2026-07-30, **spec tahap 10 yang menang**.
+
+Tahap 12 **sengaja tidak diberi spec terpisah** — cakupannya dua berkas test dan
+keputusannya tercatat di §12 dokumen ini serta sebagai komentar di berkasnya
+sendiri, tempat orang berikutnya benar-benar akan membacanya.
 
 | | |
 |---|---|
@@ -605,12 +615,29 @@ Semua lewat aplikasi berjalan: Postgres di Docker, `python app.py` di :7860,
 Database dikembalikan bersih sesudah sapuan: 40 komentar (semuanya seed),
 12 user (1 admin + 11 tamu seed), 7 video, 1 model.
 
+### Ditambahkan sesi ketujuh (2026-08-04) — tahap 12
+
+| | Bukti |
+|---|---|
+| E2E Playwright | **5 test lolos, exit 0**, ±40 detik. Dijalankan terhadap Postgres, model ByT5 nyata, dan Chromium sungguhan |
+| **Kontrak reveal terbukti dari sisi transport** | Teks spam ditangkap saat toggle nyala, lalu dibuktikan **tidak ada** di rekaman halaman saat toggle mati. Tidak memakai pengetahuan apa pun tentang isi database |
+| Anti-kedip | `context.request.get("/")` — **HTML mentah dari server** memuat teks spam ketika cookie `bfai_reveal=1` ada. Ini yang mustahil dicapai localStorage |
+| Blur dua arah | dilepas per komentar lalu dipasang lagi, tanpa memuat ulang apa pun |
+| Bentuk A bukan CSS | tombol `Tampilkan` **menyalakan toggle**, bukan melepas blur — karena teksnya memang tidak ada di browser |
+| **Alur kirim penuh** | chip mengisi textarea tanpa mengirim (**0 POST tercatat**), lalu Kirim → **tepat 1 POST**, inferensi nyata, badge `JUDI 100.0%`, badge `Komentar kamu`, blur, toggle tetap mati |
+| Hitungan | `blocked` +1 dan `visible` **tidak berubah** — komentar judol tidak masuk daftar publik |
+| Pengunjung lain | teks spam muncul di HTML mereka **tepat sebanyak** kemunungan `title="…"` chip, artinya nol dari komentar itu. Baris abu-abu tetap ada |
+| `tsc` mencakup `e2e/` | dibuktikan dengan galat tipe sengaja: tertangkap, lalu dihapus dan bersih lagi. `--listFiles` yang kosong itu artefak build inkremental |
+| Database sesudahnya | **40 komentar, 12 user — tidak bergeser.** Spec kirim membersihkan barisnya sendiri lewat `DELETE /api/admin/users/<id>` |
+
+Rinciannya, termasuk tiga jebakan locator dan temuan payload RSC, ada di **§12**.
+
 **Yang TIDAK terjaga otomatis:** tidak ada satu pun test untuk route handler
-maupun komponen React. **190 vitest itu semuanya modul murni di `lib/`.** Seluruh
-bukti route dan UI di atas — tahap 9 maupun tahap 10 — berasal dari sapuan
-manual; kalau seseorang mengubahnya, tidak ada yang menangkapnya sampai
-**tahap 12** (Playwright). Ini konsekuensi yang ditulis terus terang, bukan
-kelalaian.
+maupun komponen React secara langsung. **190 vitest semuanya modul murni
+`lib/`**, dan **kelima test E2E seluruhnya tentang halaman tonton** — admin
+dashboard tidak punya E2E sama sekali. Seluruh bukti tahap 10 di atas berasal
+dari sapuan manual; kalau seseorang mengubahnya, tidak ada yang menangkapnya.
+Ini konsekuensi yang ditulis terus terang, bukan kelalaian.
 
 **Satu hal yang masih belum terbukti, dan sengaja tidak diklaim.** Respons
 `/admin` tanpa cookie admin **tidak membawa data admin sama sekali** — itu
@@ -1059,7 +1086,9 @@ apps/web/src/
   db/seed-content.ts     7 video; judul & channel literal dari oEmbed YouTube
   db/seed-comments.ts    40 komentar lewat model sungguhan. TIGA aturan penulisan
                          §6 + §6.1 wajib dipenuhi bersamaan — jangan dirapikan
-  lib/session-cookies.ts TANPA import — dipakai proxy
+  lib/session-cookies.ts TANPA import — dipakai proxy. newGuestId() = 8 hex,
+                         jadi username tamu `guest_xxxxxxxx`. Catatan
+                         "guest_<6 hex>" di spec 2026-07-30 §8 KELIRU
   lib/session.ts         JWT (jose). Jangan diimpor dari proxy
   lib/auth.ts            getViewer, getOrCreateGuestUser, bcrypt
   lib/ml.ts              klien ML JALUR SERVER. Memotong kuota Space — satu jatah
@@ -1104,6 +1133,12 @@ apps/web/src/
                          confusion-heatmap, user-risk-table (cari+sortir),
                          risk-badge (+bar), delete-user-button (konfirmasi dua
                          langkah), comment-history-card, check-text-form
+
+apps/web/
+  playwright.config.ts   chromium saja; reuseExistingServer WAJIB (§5.12)
+  e2e/kontrak-reveal.spec.ts   4 test, TANPA ML. Penjaga janji lib/comments.ts
+  e2e/kirim-komentar.spec.ts   1 test, BUTUH ML. Inferensi sungguhan; bersih-
+                               bersih sendiri lewat DELETE /api/admin/users/[id]
 
 legacy/streamlit/        ARSIP SKRIPSI — jangan diubah sama sekali
 ```
@@ -1282,14 +1317,13 @@ model itulah yang tersimpan, termasuk kalau ia bertentangan dengan niat
 penulisnya. Yang disesuaikan saat ada ketidaksesuaian adalah **teksnya**, lalu
 seed dijalankan ulang.
 
-### Tahap 12 & 14
+### ✅ Tahap 12 — E2E Playwright — SELESAI
 
-**12 — E2E Playwright**, satu alur: buka watch page → kirim komentar judol →
-tidak muncul di daftar publik → nyalakan Moderator's View → muncul sebagai kartu
-merah berskor.
+Dikerjakan sesi ketujuh. **Dua spec, bukan satu**, dan rinciannya di §12.
 
-**14 — README Inggris + screenshot.** README akar sekarang versi sementara
-bertanda *work in progress*.
+### Tahap 14 — README Inggris + screenshot
+
+README akar sekarang versi sementara bertanda *work in progress*.
 
 **Dua hal yang wajib ada di README baru:**
 
@@ -1353,8 +1387,12 @@ bertanda *work in progress*.
   pernah terpicu sungguhan di browser — Gradio lokal tidak mengeluarkan galat
   itu. Baru akan terbukti sesudah deploy, saat seseorang menghabiskan ±5
   inferensinya.
-- **Sambungan komponen ke modul murni** tidak terjaga test sampai tahap 12.
-  **190 vitest semuanya `lib/`**; tidak ada test komponen maupun route handler.
+- **Admin dashboard tidak punya test E2E.** Kelima test Playwright seluruhnya
+  tentang halaman tonton; seluruh bukti tahap 10 adalah sapuan manual. Tambahan
+  yang paling berharga kalau mau: login admin → hapus user seed ditolak → hapus
+  tamu berhasil (§12).
+- **190 vitest semuanya `lib/`**; tidak ada test komponen maupun route handler
+  secara langsung. Yang menjaga sambungannya sekarang hanya 5 test E2E.
 - **Tampilan visual belum pernah dilihat sebagai gambar.** Sapuan sesi keenam
   **dan ketujuh** memverifikasi lewat DOM dan computed style (warna, class tema,
   keadaan disabled, `innerText` kartu hasil), bukan screenshot — panel browser
@@ -1372,3 +1410,97 @@ bertanda *work in progress*.
 - **Tabel User Risk dengan lebih dari 11 baris.** Cari dan sortir teruji pada 11
   dan 12 baris. Belum ada `limit` maupun paginasi; kalau suatu saat rows-nya
   ratusan, itu yang perlu dipikirkan lebih dulu.
+
+---
+
+# 12. E2E Playwright — tahap 12
+
+```bash
+cd apps/web && npm run test:e2e                   # 5 test, ±40 detik
+npm run test:e2e -- e2e/kontrak-reveal.spec.ts    # yang ini TIDAK butuh ML
+npm run test:e2e:ui                               # mode UI, untuk menelusuri
+```
+
+**Chromium saja.** Target demo ini desktop Chrome; tiga browser berarti tiga kali
+waktu jalan untuk cakupan yang tidak menjawab risiko apa pun yang dikenal di sini.
+
+**`reuseExistingServer: true` wajib**, dan bukan demi kecepatan: dev server kedua
+di atas yang sudah hidup menghasilkan proses rusak yang tetap menjawab (§5.12).
+
+## Dua spec, dan kenapa dipisah
+
+Kegagalannya jadi bisa dibedakan: **kontrak yang bocor** vs **layanan ML yang
+mati**. Dengan satu spec gabungan, satu kegagalan tidak memberi tahu yang mana.
+
+**`e2e/kontrak-reveal.spec.ts` — 4 test, tanpa ML, ±20 detik.** Menjaga janji
+terpenting aplikasi ini: teks komentar terblokir tidak pernah meninggalkan server
+kecuali diminta. Ia membuktikannya **tanpa perlu tahu isi database**:
+
+1. toggle mati → rekam seluruh isi halaman
+2. toggle nyala → tangkap teks spam yang baru muncul
+3. tegaskan teks itu tidak ada di rekaman langkah 1
+
+Jadi test ini tetap benar walau seed-nya diubah. Termasuk klaim anti-kedip:
+**HTML mentah dari server** memang sudah membawa teksnya kalau cookie
+`bfai_reveal` ada — itulah alasan preferensinya cookie dan bukan localStorage.
+
+**`e2e/kirim-komentar.spec.ts` — 1 test, BUTUH ML, ±14 detik.** Alur spec apa
+adanya, dengan **inferensi sungguhan di browser**. Memalsukan panggilan Gradio
+berarti tidak menguji satu-satunya bagian yang membuat rancangan §1 mungkin.
+Kalau layanan ML mati ia **gagal dengan perintah untuk menyalakannya**, bukan
+di-skip — test yang dilewati diam-diam terlihat sama dengan test yang lulus.
+
+Ia menulis baris sungguhan lalu **membersihkannya sendiri lewat API aplikasi**:
+baca `@guest_xxxxxxxx` dari DOM → login admin → `DELETE /api/admin/users/<id>`.
+Tanpa akses Postgres langsung, dan sekaligus melatih endpoint tahap 10.
+
+## ⚠️ Tiga jebakan yang sudah memakan waktu saat menulisnya
+
+Semuanya sudah ditulis sebagai komentar di tempatnya masing-masing. Dicatat lagi
+di sini karena ketiganya berlaku untuk test E2E berikutnya juga.
+
+**(a) Filter locator yang dinamis berpindah diam-diam.**
+`page.locator("li").filter({ has: page.locator(".teks-diblur") }).first()`
+berhenti cocok begitu blur-nya dilepas, sehingga `.first()` **berpindah ke kartu
+lain yang masih blur** — dan test gagal seolah blur-nya tidak pernah dilepas.
+Filter pada sesuatu yang ada di **kedua** keadaan; di sini tombolnya, yang cuma
+berganti label.
+
+**(b) Toast dan hitungan header memakai kalimat yang sama.** Toast komentar
+disaring berbunyi *"Komentar kamu disaring sistem moderasi karena…"*, sedangkan
+kepala kolom berbunyi *"N disaring sistem moderasi"*. Mencocokkan
+`/disaring sistem moderasi/` menangkap keduanya dan membuat pembacaan angkanya
+ngawur tepat sesudah pengiriman. Hitungannya dibaca dengan
+`/^\d+ disaring sistem moderasi$/`.
+
+**(c) Teks chip ada di SETIAP halaman.** Tombol chip membawa
+`title="sl0t g4c0r m4xwin depo 10rb"`, jadi mencari teks itu untuk mendeteksi
+kebocoran akan **selalu** ketemu dan melaporkan kebocoran yang tidak ada. Yang
+dibandingkan adalah jumlah kemunculannya dengan jumlah yang berupa `title="…"`.
+
+## Temuan: payload RSC ikut membawa penulis komentar terblokir
+
+Ditemukan saat mencari probe kebocoran yang sah, dan **diukur**, bukan diduga.
+Untuk pengunjung yang Moderator's View-nya mati, payload RSC berisi:
+
+```json
+{"id":144,"author":"guest_312a580b","blocked":true,"text":null,"moderation":null}
+```
+
+**`text` benar-benar `null` — kontrak `lib/comments.ts` utuh.** Yang ikut
+terkirim adalah **username penulis dan flag `blocked`**, walaupun bentuk A
+(baris abu-abu) tidak merender keduanya.
+
+Dampaknya kecil dan bisa diterima untuk demo: username tamu adalah 8 hex acak
+tanpa arti, dan yang dijaga kontrak itu memang teksnya. Tapi ini **berarti
+username bukan probe yang sah** untuk menguji kebocoran, dan itu yang membuatnya
+layak dicatat. Kalau suatu saat perlu ditutup: `serializeComment()` harus
+mengosongkan `author` juga saat `blocked && !reveal`, dan `CommentItem` bentuk A
+memang tidak memakainya.
+
+## Yang masih tidak dijaga E2E ini
+
+Admin dashboard **tidak punya test E2E sama sekali** — kelima test di atas
+seluruhnya tentang halaman tonton. Bukti tahap 10 di §4 semuanya sapuan manual.
+Kalau ada satu tambahan yang paling berharga, itu: login admin → hapus user seed
+ditolak → hapus tamu berhasil.
