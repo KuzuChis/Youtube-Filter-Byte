@@ -9,29 +9,20 @@ Yang sudah siap sebelum kamu mulai:
 
 | | |
 |---|---|
+| Kode di GitHub | ✅ ter-push sampai `1ca8761` di `main` |
 | Space ML | ✅ `RUNNING` di ZeroGPU, `https://antonius38-byte-filter-ai.hf.space` |
 | Neon | ✅ project `byte-filter-ai`, region **AWS us-east-1**, skema sudah dimigrasi |
 | `vercel.json` | ✅ sudah ada di `apps/web/`, cron sudah terdeklarasi |
 | Aplikasi | ✅ tahap 9–12 selesai: halaman tonton, admin dashboard, 190 unit test, 5 E2E |
 
+Yang **belum** ada: akun Vercel. Itu langkah 2.
+
 > **Label tombol di Vercel berubah dari waktu ke waktu.** Kalau tulisannya tidak
 > persis sama dengan panduan ini, cari yang maknanya sama — urutan langkahnya
 > yang penting, bukan kata-katanya.
 
----
-
-## Langkah 0 — Push dulu, kalau belum
-
-Vercel membaca kode dari GitHub, bukan dari laptopmu. Commit yang belum di-push
-tidak akan ikut ter-deploy.
-
-```bash
-cd C:/Users/USER/Documents/project/yt-comment-filter-ai
-git log --oneline origin/main..HEAD    # lihat apa yang belum di-push
-git push origin main
-```
-
-Kalau perintah pertama tidak menampilkan apa pun, semuanya sudah di-push.
+**Perkiraan waktu:** ±40 menit, dan yang paling lama bukan Vercel-nya melainkan
+langkah 7 (mengisi database produksi, ±1 menit inferensi × 40 komentar).
 
 ---
 
@@ -93,22 +84,101 @@ Nilainya **harus sama persis** dengan Secret `ML_API_KEY` di Space-mu.
 
 ---
 
-## Langkah 2 — Buat project di Vercel
+## Langkah 2 — Buat akun Vercel dari nol
 
-1. [vercel.com](https://vercel.com) → **Sign up** / login, pilih **Continue with
-   GitHub**
-2. **Add New → Project**
-3. Cari repo **`Youtube-Filter-Byte`** → **Import**
+### 2a. Daftar lewat GitHub, bukan lewat email
 
-> Kalau repo tidak muncul: **Adjust GitHub App Permissions**, lalu beri akses ke
-> repo itu. Repo ada di akun pribadimu, bukan organization — itu penting, karena
-> **Vercel Hobby tidak bisa terhubung ke repo milik GitHub organization.**
+Buka [vercel.com/signup](https://vercel.com/signup).
 
-**Jangan tekan Deploy dulu.** Ada dua hal yang harus diatur lebih dahulu.
+Ada beberapa pilihan cara mendaftar. **Pilih "Continue with GitHub".**
+
+Alasannya bukan kepraktisan: Vercel perlu izin membaca repo-mu untuk bisa
+mendeploy, dan mendaftar lewat GitHub menyelesaikan pendaftaran dan izin itu
+sekaligus. Mendaftar lewat email berarti kamu harus menyambungkan GitHub secara
+terpisah nanti, dan di situ orang sering tersangkut.
+
+Login ke akun GitHub **KuzuChis** kalau belum. Lalu GitHub menampilkan layar
+**Authorize Vercel** — tekan tombol otorisasinya. Ini baru izin tingkat akun;
+pemilihan repo terjadi di langkah 2d.
+
+### 2b. Pilih scope PERSONAL, jangan buat Team
+
+Vercel akan menanyakan nama/username untuk ruang kerjamu.
+
+**Isi sebagai akun personal.** Kalau di layar itu ada pilihan seperti *"Create a
+Team"* atau *"I'm working with a team"* — **jangan dipilih.**
+
+> **Ini jebakan yang paling mahal di seluruh proses ini.** Team di Vercel adalah
+> fitur berbayar (Pro). Kalau project-nya dibuat di dalam Team, kamu akan
+> diminta kartu, dan batasan user yang mengikat di project ini adalah **tanpa
+> biaya apa pun, tanpa kartu**. Hobby hanya berlaku untuk akun personal.
+
+Kalau nanti ternyata sudah membuat Team: project-nya bisa dipindahkan, tapi jauh
+lebih mudah membuat ulang project di scope personal (kode dan database tidak
+ikut hilang — Vercel hanya membangun dari GitHub).
+
+### 2c. Pilih Hobby, dan lewati tawaran Pro
+
+Saat ditanya paket, pilih **Hobby**.
+
+- **Hobby tidak meminta kartu kredit.** Kalau ada layar yang meminta nomor
+  kartu, kamu berada di alur yang salah — mundur dan pilih Hobby.
+- Kalau ada tawaran **"Start Pro Trial"** / *"Try Pro for free"*, **lewati.**
+  Trial berujung pada penagihan, dan Hobby sudah cukup untuk seluruh project ini.
+- Vercel mungkin menanyakan beberapa hal onboarding (dari mana kamu tahu Vercel,
+  dan sebagainya). Jawab apa saja; tidak berpengaruh.
+- Kalau Vercel menawarkan **membuat project dari template** ("Deploy a
+  template"), **lewati juga.** Kita akan mengimpor repo yang sudah ada.
+
+Cek email dari Vercel kalau diminta verifikasi, lalu klik tautannya.
+
+### 2d. Beri Vercel akses ke repo — hanya satu repo
+
+Pada satu titik Vercel akan meminta memasang **GitHub App**-nya. Di layar GitHub
+yang muncul:
+
+1. Pilih akun **KuzuChis** (akun personal, bukan organization)
+2. Pilih **Only select repositories** — bukan *All repositories*
+3. Pilih **`Youtube-Filter-Byte`**
+4. **Install**
+
+> **Jangan pilih repo `yt-comment-filter-ai`.** Itu repo skripsimu, dan tidak
+> boleh disentuh.
+
+Kalau layar ini tidak muncul sekarang, tidak masalah — ia akan muncul di
+langkah 3 saat repo-nya tidak ketemu. Cara membukanya manual ada di sana.
+
+### 2e. Pastikan kamu di akun yang benar
+
+Sebelum lanjut, lihat pojok kiri atas dashboard Vercel. Nama yang tampil harus
+**akun personalmu**, bukan nama sebuah Team. Kalau yang tampil nama Team,
+gantilah lewat pemilih scope di situ sebelum membuat project.
 
 ---
 
-## Langkah 3 — Root Directory: `apps/web`
+## Langkah 3 — Import repo jadi project
+
+1. Di dashboard Vercel: **Add New → Project**
+2. Cari repo **`Youtube-Filter-Byte`** → **Import**
+
+Kalau repo tidak muncul dalam daftar:
+
+- Tekan **Adjust GitHub App Permissions** (atau *Configure GitHub App*), lalu
+  ulangi langkah 2d.
+- Atau buka langsung
+  [github.com/settings/installations](https://github.com/settings/installations)
+  → **Vercel** → **Configure** → tambahkan repo-nya.
+
+> **Vercel Hobby tidak bisa terhubung ke repo milik GitHub organization.** Repo
+> ini ada di akun pribadimu, jadi aman — tapi itulah sebabnya langkah 2d meminta
+> kamu memilih akun personal.
+
+**Jangan tekan Deploy dulu.** Ada dua hal yang harus diatur lebih dahulu, dan
+keduanya lebih sulit diperbaiki setelah deploy pertama.
+
+---
+
+## Langkah 4 — Root Directory: `apps/web`
 
 Ini bagian yang paling sering salah, dan kalau salah build-nya gagal dengan pesan
 yang tidak menyebut sebabnya.
@@ -132,11 +202,11 @@ Vercel sudah tahu cara membangun Next.js, dan `apps/web` punya
 
 ---
 
-## Langkah 4 — Enam Environment Variables
+## Langkah 5 — Enam Environment Variables
 
 Masih di layar yang sama, buka **Environment Variables**. Isi keenamnya. Untuk
 tiap baris, pastikan **ketiga** environment tercentang (Production, Preview,
-Development) kecuali disebut lain.
+Development).
 
 | Name | Value | Catatan |
 |---|---|---|
@@ -169,7 +239,7 @@ kedua datang.
 
 ---
 
-## Langkah 5 — Deploy
+## Langkah 6 — Deploy
 
 Tekan **Deploy**. Build pertama ±2–4 menit.
 
@@ -177,17 +247,17 @@ Kalau gagal, buka log dan cocokkan dengan tabel ini:
 
 | Pesan di log | Sebabnya |
 |---|---|
-| `No package.json found` / `Could not detect framework` | Root Directory bukan `apps/web` (langkah 3) |
-| `DATABASE_URL belum di-set` | env var belum tercentang untuk environment yang sedang dibangun |
+| `No package.json found` / `Could not detect framework` | Root Directory bukan `apps/web` (langkah 4) |
+| `DATABASE_URL belum di-set` | env var belum tercentang untuk environment yang sedang dibangun (langkah 5) |
 | `Module not found` pada paket yang jelas ada | lockfile tidak ikut ter-push. Cek `git status` lokal |
-| Build lolos tapi halaman 500 | hampir selalu `DATABASE_URL` — lanjut ke langkah 6 |
+| Build lolos tapi halaman 500 | hampir selalu `DATABASE_URL` — lanjut ke langkah 7 |
 
 Sesudah hijau kamu dapat URL seperti `https://youtube-filter-byte.vercel.app`.
 **Simpan URL itu**, README tahap 14 memerlukannya.
 
 ---
 
-## Langkah 6 — ⚠️ Isi database produksi (jangan dilewati)
+## Langkah 7 — ⚠️ Isi database produksi (jangan dilewati)
 
 **Halaman live-mu hampir pasti masih kosong sekarang.** Neon baru berisi tabel,
 user admin, dan satu baris model — **7 video dan 40 komentar seed ada di Postgres
@@ -202,7 +272,7 @@ https://<url-mu>.vercel.app/api/videos
 
 Kalau jawabannya `{"videos":[]}` — kosong, dan langkah ini wajib.
 
-### 6a. Buat `apps/web/.env.neon`
+### 7a. Buat `apps/web/.env.neon`
 
 Berkas baru, **bukan** `.env.local`. Ia sudah otomatis diabaikan git.
 
@@ -212,7 +282,7 @@ ML_SERVICE_URL="http://localhost:7860/api"
 ML_API_KEY=""
 ```
 
-Dua hal yang disengaja di situ:
+Tiga hal yang disengaja di situ:
 
 1. **Berkas terpisah, bukan menukar `.env.local`.** Kalau URL Neon ditempelkan ke
    `.env.local` lalu lupa dikembalikan, `npm run dev` berikutnya menulis ke
@@ -223,7 +293,7 @@ Dua hal yang disengaja di situ:
    identik — dan gratis.
 3. `ML_API_KEY` dikosongkan karena layanan lokalmu tidak memakainya.
 
-### 6b. Nyalakan layanan ML lokal
+### 7b. Nyalakan layanan ML lokal
 
 Harus `app.py`, bukan uvicorn.
 
@@ -235,7 +305,7 @@ Tunggu sampai `curl localhost:7860/api/health` menjawab `"model_loaded":true`.
 
 Postgres lokal **tidak perlu** hidup untuk langkah ini — yang ditulis adalah Neon.
 
-### 6c. Jalankan ketiga seed, berurutan
+### 7c. Jalankan ketiga seed, berurutan
 
 ```bash
 cd apps/web
@@ -252,9 +322,9 @@ Kalau muncul:
 node: .env.neon: not found
 ```
 
-berarti langkah 6a belum dikerjakan. Perintahnya sengaja **gagal keras** di
-situ alih-alih melanjutkan tanpa berkas itu — melanjutkan berarti seed bisa
-jatuh ke database yang salah tanpa kamu sadari.
+berarti langkah 7a belum dikerjakan. Perintahnya sengaja **gagal keras** di situ
+alih-alih melanjutkan tanpa berkas itu — melanjutkan berarti seed bisa jatuh ke
+database yang salah tanpa kamu sadari.
 
 **Perhatikan keluaran perintah ketiga.** Ia melaporkan setiap ketidaksesuaian
 antara niat penulis komentar dan jawaban model dengan baris bertanda `⚠`. Kalau
@@ -263,7 +333,7 @@ komentar aman dan akan tampil publik sebagai spam yang lolos filter. Seed-nya
 tetap "berhasil" tanpa galat sama sekali — itulah yang membuatnya berbahaya.
 Penjelasannya di HANDOFF §6.1.
 
-### 6d. Pastikan berhasil
+### 7d. Pastikan berhasil
 
 ```
 https://<url-mu>.vercel.app/api/videos
@@ -273,7 +343,7 @@ Harus berisi 7 video. Lalu buka halaman depannya.
 
 ---
 
-## Langkah 7 — Sapuan produksi
+## Langkah 8 — Sapuan produksi
 
 Enam hal, dan urutannya sengaja dari yang paling murah:
 
@@ -309,7 +379,7 @@ itu gagal tertutup tanpa token yang cocok.
 
 ---
 
-## Langkah 8 — Sesudah berhasil
+## Langkah 9 — Sesudah berhasil
 
 1. **Catat URL live** untuk README tahap 14, beserta URL `/admin` dan
    kredensial demonya. Tanpa itu di README, dashboard-nya tidak akan pernah
