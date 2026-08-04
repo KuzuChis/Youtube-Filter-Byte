@@ -4,7 +4,25 @@
 
 ---
 
-# ✅ Tahap 9, 10, 11 & 12 selesai & terverifikasi — berikutnya tahap 13 (deploy)
+# 🚀 LIVE: https://byte-filter-ai.vercel.app
+
+Tahap 9–13 selesai. **Berikutnya tahap 14** (README Inggris + screenshot) — dan
+itu tahap terakhir.
+
+**Deploy TIDAK otomatis.** Integrasi GitHub App Vercel gagal dipasang (404
+berulang, lihat `docs/deploy-vercel.md`), jadi deploy dilakukan lewat CLI dari
+mesin lokal. Setiap pembaruan:
+
+```bash
+cd apps/web && npx vercel --prod
+```
+
+`git push` **tidak** memicu apa pun. Ini yang paling mudah dilupakan sesi
+berikutnya: kode di `origin/main` bisa lebih baru daripada yang live.
+
+---
+
+# ✅ Tahap 9, 10, 11 & 12 selesai & terverifikasi
 
 Halaman tonton hidup, admin dashboard hidup, dan sekarang ada **5 test E2E
 Playwright** yang menjaga alur kritisnya. Semuanya diuji lewat aplikasi berjalan
@@ -69,14 +87,17 @@ pasti**. Jangan ulangi jalan buntu yang sudah tercatat di sana.
 
 ## Mulai dari mana
 
-**Tahap 13 — deploy, dan ini pekerjaan user.** Butuh akun Vercel; rinciannya di
-§10. Semua yang bisa dikerjakan agent sebelum deploy sudah beres.
+**Tahap 14 — README Inggris + screenshot.** Tahap terakhir, dan sekarang tidak
+terhambat apa pun: situsnya live dan bisa di-screenshot.
 
-**Tahap 14 — README Inggris + screenshot** menunggu tahap 13, karena butuh URL
-live dan screenshot dari produksi. **Wajib menyebut URL `/admin` beserta
-kredensial `admin` / `demo123`** — tidak ada tautan menuju admin di mana pun
-(keputusan user), jadi tanpa README dashboard itu tidak akan pernah dibuka siapa
-pun. Ada juga satu pertanyaan terbuka untuk user di sana; lihat §9 "Tahap 14".
+Tiga hal yang mengikat di sana:
+
+1. **Wajib menyebut URL `/admin` beserta kredensial `admin` / `demo123`.** Tidak
+   ada tautan menuju admin di mana pun (keputusan user), jadi tanpa README
+   dashboard itu tidak akan pernah dibuka siapa pun.
+2. **URL live-nya `https://byte-filter-ai.vercel.app`.**
+3. **Satu pertanyaan terbuka untuk user**, jangan diputuskan sendiri: apakah
+   temuan shortcut learning §6 tetap dipajang di README. Lihat §9 "Tahap 14".
 
 **Menjalankan E2E** (butuh ketiga proses hidup, termasuk `python app.py`):
 
@@ -1352,7 +1373,8 @@ README akar sekarang versi sementara bertanda *work in progress*.
 | Buat Space + Secret + token | ✅ selesai, Space `RUNNING` di zero-a10g |
 | Hapus Variable `ML_DEVICE` di Space | ✅ selesai 2026-07-31, dikonfirmasi lewat `diag` |
 | **Perbaikan Docker permanen** | ⬜ **belum, dan tidak memblokir apa pun**. `sapu-socket-docker.ps1` membuat Docker jalan normal dalam ~10 detik (§5.11). Penyebabnya **belum pasti** — klaim lama "pause Kaspersky berhasil" gugur saat diuji ulang (§5.11b). Langkah berikutnya kalau mau dilanjutkan: tray → "Disable policy" → pasang trusted application untuk kedua exe Docker → uji; atau boot Safe Mode untuk memastikan Kaspersky pelakunya. Server KES lokal ("Managed by: localhost"), **tidak perlu admin IT** |
-| Akun **Vercel**, root dir `apps/web` | ⬜ **belum, dan sekarang sudah bisa** — tahap 9–12 selesai. **Panduan langkah demi langkah ada di `docs/deploy-vercel.md`** (9 langkah, termasuk pembuatan akun dari nol — user belum punya akun Vercel per 2026-08-04). Ringkas: Root Directory `apps/web`, enam env var, lalu **isi database produksi** (langkah 6 — Neon belum punya video & komentar; itu ada di Postgres lokal, dan tanpa langkah ini halaman live tampil kosong). `ML_SERVICE_URL` harus berakhiran `/api`, `NEXT_PUBLIC_ML_SPACE_URL` **tanpa** `/api`, **dan `ML_API_KEY` wajib diisi** — kalau terlewat gejalanya menipu: komentar pengunjung tetap jalan (jalur browser tidak lewat situ), tapi **admin Check Text mati sendirian** |
+| **Deploy Vercel** | ✅ **SELESAI 2026-08-04.** Live di **https://byte-filter-ai.vercel.app**, project `antonius2/byte-filter-ai`, region iad1. **Lewat CLI, bukan integrasi Git** — GitHub App Vercel gagal dipasang (404 berulang; `settings/installations` memastikan ia tidak pernah terpasang, hanya ada Cloudflare & Netlify di sana). Akibatnya **tidak ada deploy otomatis**: setiap pembaruan butuh `cd apps/web && npx vercel --prod`. Neon sudah di-seed (7 video, 40 komentar, 11 diblokir). Bukti sapuan produksi di `docs/deploy-vercel.md`. **⬜ Sisa yang belum terverifikasi: pendaftaran cron** — cek Settings → Cron Jobs, dan jalan pertamanya baru sehari sesudah deploy |
+| ~~Akun Vercel, root dir `apps/web`~~ | Catatan lama, **dipertahankan karena masih berlaku kalau suatu saat Git disambungkan**: `docs/deploy-vercel.md` punya 9 langkah termasuk pembuatan akun. Ringkas: Root Directory `apps/web`, enam env var, lalu **isi database produksi** (langkah 6 — Neon belum punya video & komentar; itu ada di Postgres lokal, dan tanpa langkah ini halaman live tampil kosong). `ML_SERVICE_URL` harus berakhiran `/api`, `NEXT_PUBLIC_ML_SPACE_URL` **tanpa** `/api`, **dan `ML_API_KEY` wajib diisi** — kalau terlewat gejalanya menipu: komentar pengunjung tetap jalan (jalur browser tidak lewat situ), tapi **admin Check Text mati sendirian** |
 | Rapikan repo model HF | ⬜ belum — **kalau isi `Model_ByT5_v1/` dipindah ke root, `HF_SUBFOLDER` harus diubah barengan** |
 
 **Batasan user yang mengikat:** tanpa biaya apa pun, tanpa kartu.

@@ -3,7 +3,10 @@
  Redesign portfolio dari skripsi "yt-comment-filter-ai"
  Diperbarui: 2026-08-04 (sesi ketujuh)
  Branch: main -> origin (github.com/KuzuChis/Youtube-Filter-Byte)
- Sisa pekerjaan agent: tahap 14. Tahap 13 butuh akun Vercel = pekerjaan user.
+ LIVE: https://byte-filter-ai.vercel.app
+ Sisa: tahap 14 (README + screenshot) = tahap terakhir.
+ CATATAN: deploy TIDAK otomatis. Perbarui dengan:
+   cd apps/web && npx vercel --prod        (git push tidak memicu apa pun)
 ===============================================================================
 
 RINGKASAN ARSITEKTUR
@@ -316,7 +319,32 @@ RINGKASAN ARSITEKTUR
         Jalankan: cd apps/web && npm run test:e2e
         Rincian & tiga jebakan locator: HANDOFF section 12.
 
-[ ] 13. Deploy: HF Spaces + Vercel + Neon
+[x] 13. Deploy: HF Spaces + Vercel + Neon  <- SELESAI 2026-08-04 (sesi ketujuh)
+        LIVE: https://byte-filter-ai.vercel.app
+
+        Space (HF ZeroGPU) dan Neon sudah hidup sejak sesi keempat. Yang
+        dikerjakan hari ini bagian Vercel-nya.
+
+        !! DEPLOY TIDAK OTOMATIS !!
+        Integrasi GitHub App Vercel GAGAL dipasang - URL
+        /apps/vercel/installations/new/permissions membalas 404 berulang, dan
+        settings/installations memastikan Vercel tidak pernah terpasang (yang
+        ada hanya Cloudflare Workers and Pages dan Netlify). Penyebabnya belum
+        diketahui.
+
+        Jalan keluarnya: deploy lewat CLI tanpa integrasi Git.
+        Setiap pembaruan HARUS dijalankan manual:
+            cd apps/web && npx vercel --prod
+        git push TIDAK memicu apa pun. Kode di origin/main bisa lebih baru
+        daripada yang live - ini yang paling mudah dilupakan.
+
+        Sapuan produksi lolos semua, termasuk yang paling menentukan:
+        Check Text 200 judi 0.9999997 dalam 519 ms, yang berarti ML_API_KEY
+        cocok dengan Space. Kontrak reveal juga terbukti di produksi.
+        Rinciannya di docs/deploy-vercel.md.
+
+        Belum terverifikasi: pendaftaran cron (cek Settings -> Cron Jobs;
+        jalan pertamanya sehari sesudah deploy).
         Terhambat: AKUN-AKUNMU (lihat bagian D)
 
 [ ] 14. README bahasa Inggris + screenshot

@@ -1,6 +1,48 @@
 # Deploy ke Vercel — tahap 13, langkah demi langkah
 
 **Ditulis:** 2026-08-04 (sesi ketujuh)
+**Status: ✅ SUDAH DIKERJAKAN 2026-08-04.** Live di
+**https://byte-filter-ai.vercel.app** · project `antonius2/byte-filter-ai` ·
+region **iad1** (us-east-1, sama dengan Neon).
+
+> ## ⚠️ Yang benar-benar terjadi berbeda dari langkah 2–3 di bawah
+>
+> **Pemasangan GitHub App Vercel GAGAL, dan sampai sekarang belum beres.**
+> `github.com/apps/vercel/installations/new/permissions` membalas **404**
+> berulang kali; halaman aplikasinya sendiri (`github.com/apps/vercel`) terbuka
+> normal, tapi begitu **Install** ditekan, GitHub melempar ke URL 404 itu.
+> `github.com/settings/installations` memastikan Vercel **tidak pernah
+> terpasang** — yang ada di sana hanya Cloudflare Workers and Pages dan Netlify.
+> Penyebabnya tidak diketahui.
+>
+> **Jalan keluarnya: deploy lewat CLI, tanpa integrasi Git sama sekali.** Itu
+> yang dipakai dan yang berhasil:
+>
+> ```bash
+> npx vercel login dragonnest063@gmail.com     # device code, buka email
+> cd apps/web && npx vercel link --project byte-filter-ai --yes
+> # isi enam env var di dashboard
+> npx vercel --prod
+> ```
+>
+> **Konsekuensi yang harus diingat: TIDAK ADA deploy otomatis.** `git push`
+> tidak memicu apa pun. Setiap pembaruan harus dijalankan manual:
+>
+> ```bash
+> cd apps/web && npx vercel --prod
+> ```
+>
+> Kalau suatu saat GitHub App-nya berhasil dipasang, project ini bisa
+> disambungkan ke repo **tanpa dibuat ulang** — dan saat itu setelan
+> **Root Directory = `apps/web`** wajib diisi di dashboard, karena deploy CLI
+> tidak memerlukannya sehingga nilainya belum pernah diset.
+>
+> Dua efek samping `vercel link` yang perlu diketahui:
+> 1. Ia **menambahkan `VERCEL_OIDC_TOKEN` ke `.env.local`.** Nilai lain tidak
+>    tersentuh, dan variabel itu tidak dipakai kode kita — aman dibiarkan.
+> 2. Ia menambahkan `.vercel` dan `.env*` ke `.gitignore`, **keduanya duplikat**
+>    dari baris yang sudah ada. Sudah dikembalikan; jangan biarkan masuk lagi,
+>    karena `.env*` di akhir berkas mengancam pengecualian `!.env.example`.
 
 Panduan ini untuk **Antonius**, bukan untuk agent: hampir semuanya butuh login ke
 akun yang hanya kamu punya.
@@ -376,6 +418,34 @@ Directory salah, sebab berkas itu harus berada di **`apps/web/`**, bukan akar re
 
 Menguji manual dari browser akan membalas **401**, dan itu **benar** — endpoint
 itu gagal tertutup tanpa token yang cocok.
+
+---
+
+## Hasil sapuan produksi 2026-08-04
+
+Semua lewat HTTP ke `https://byte-filter-ai.vercel.app`, sesudah langkah 7.
+
+| | Hasil |
+|---|---|
+| Halaman depan | ✅ **200**, 1.9 detik, 48 KB |
+| `/api/videos` | ✅ **7 video**, jumlah komentar per video terisi |
+| `/api/ml/health` | ✅ `available: true`, **`device: cuda`** |
+| Login admin | ✅ 200 · password salah → **401** pesan identik |
+| Ketiga halaman admin | ✅ 200 semua |
+| **Check Text** | ✅ **200**, `judi 0.9999997`, **519 ms** — `ML_API_KEY` cocok dengan Space |
+| `reveal=true` | ✅ 2 komentar diblokir, teks **dan** skornya terkirim |
+| **Kontrak reveal** | ✅ tanpa cookie, keempat teks spam seed **0 kemunculan**. Dua kecocokan yang muncul adalah atribut `title` chip composer — jebakan §12(c) HANDOFF, sudah diperiksa konteksnya satu per satu |
+| Penjaga cron tanpa token | ✅ **401** `"Tidak diizinkan."` |
+| Seed Neon | ✅ 40 komentar · 11 diblokir · rata-rata 788 ms · **0 baris ketidaksesuaian** |
+
+**Halaman depan 404 sebelum seed, dan itu benar.**
+`lib/watch-data.tsx:33` berbunyi `semuaVideo[0] ?? notFound()`. Nol video → 404.
+Jangan cari bug deploy kalau ini yang terlihat — cek `/api/videos` dulu.
+
+**⬜ Yang belum diverifikasi: pendaftaran cron.** `vercel inspect` tidak
+menampilkan cron, jadi ia harus dilihat di **Project → Settings → Cron Jobs**.
+Jalan pertamanya baru besok (interval minimum Hobby sekali sehari), jadi
+pembuktian sesungguhnya menunggu satu hari.
 
 ---
 
