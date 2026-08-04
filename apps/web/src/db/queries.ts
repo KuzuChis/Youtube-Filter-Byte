@@ -18,6 +18,7 @@ import { comments, models, users, videos } from "./schema";
 import type { Model, User, Video } from "./schema";
 import type { CommentRow } from "@/lib/comments";
 import { computeRisk, type RiskStats } from "@/lib/risk";
+import { deleteRefusalReason } from "@/lib/user-delete";
 
 function num(value: unknown): number {
   return Number(value ?? 0);
@@ -25,6 +26,14 @@ function num(value: unknown): number {
 
 /** Ekspresi yang dipakai berulang: berapa baris dalam grup ini yang diblokir. */
 const blockedCount = sql<number>`count(*) filter (where ${comments.isSafe} = false)`;
+
+/**
+ * Berapa komentar seed dalam grup ini. Dari sinilah `hasSeedComments` berasal —
+ * tabel `users` sengaja TIDAK punya kolom `is_seed`, karena "user ini bagian
+ * dari konten demo" sudah sama artinya dengan "user ini punya komentar seed".
+ * Dua sumber kebenaran untuk fakta yang sama pasti menyimpang suatu saat.
+ */
+const seedCount = sql<number>`count(*) filter (where ${comments.isSeed} = true)`;
 
 // ---------------------------------------------------------------- video
 
@@ -92,6 +101,53 @@ export async function listComments(
   return rows;
 }
 
+/** Satu baris riwayat di halaman admin, sudah membawa judul videonya. */
+export interface UserCommentRow {
+  id: number;
+  videoId: string;
+  videoTitle: string;
+  text: string;
+  isSafe: boolean;
+  confidence: number;
+  latencyMs: number;
+  modelId: string | null;
+  isSeed: boolean;
+  createdAt: Date;
+}
+
+/**
+ * Riwayat komentar satu user untuk halaman admin.
+ *
+ * **Teksnya utuh, termasuk komentar yang diblokir.** Itu memang guna halaman
+ * ini, dan tidak melanggar kontrak `reveal` di `lib/comments.ts`: kontrak itu
+ * membatasi jalur publik, bukan konteks admin yang sudah lewat requireAdmin().
+ */
+export async function commentsByUser(
+  userId: number,
+  limit = 200,
+): Promise<UserCommentRow[]> {
+  return db
+    .select({
+      id: comments.id,
+      videoId: comments.videoId,
+      videoTitle: videos.title,
+      text: comments.text,
+      isSafe: comments.isSafe,
+      confidence: comments.confidence,
+      latencyMs: comments.latencyMs,
+      modelId: comments.modelId,
+      isSeed: comments.isSeed,
+      createdAt: comments.createdAt,
+    })
+    .from(comments)
+    .innerJoin(videos, eq(comments.videoId, videos.id))
+    .where(eq(comments.userId, userId))
+    // id sebagai pemecah seri, pelajaran dari listComments(): komentar seed
+    // bisa punya created_at kembar.
+    .orderBy(desc(comments.createdAt), desc(comments.id))
+    .limit(limit);
+}
+
 /**
  * Berapa komentar yang sudah ditulis user ini sejak `since`. Dipakai rate
  * limit, jadi dipanggil **sebelum** inferensi — tidak ada gunanya membakar CPU
@@ -116,6 +172,12 @@ export async function findUserByUsername(username: string): Promise<User | null>
     .from(users)
     .where(eq(users.username, username))
     .limit(1);
+  return row ?? null;
+}
+
+/** Dipakai halaman riwayat komentar admin untuk judulnya dan notFound(). */
+export async function getUserById(id: number): Promise<User | null> {
+  const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   return row ?? null;
 }
 
@@ -179,6 +241,8 @@ export interface UserRiskRow {
   username: string;
   role: "guest" | "admin";
   risk: RiskStats;
+  /** Punya ≥ 1 komentar seed, jadi ia bagian dari konten demo — lihat seedCount. */
+  hasSeedComments: boolean;
   lastCommentAt: string | null;
 }
 
@@ -194,6 +258,7 @@ export async function userRiskRows(): Promise<UserRiskRow[]> {
       role: users.role,
       total: count(comments.id),
       blocked: blockedCount,
+      seeds: seedCount,
       lastCommentAt: sql<string | null>`max(${comments.createdAt})`,
     })
     .from(users)
@@ -206,6 +271,7 @@ export async function userRiskRows(): Promise<UserRiskRow[]> {
       username: row.username,
       role: row.role,
       risk: computeRisk(num(row.total), num(row.blocked)),
+      hasSeedComments: num(row.seeds) > 0,
       lastCommentAt: row.lastCommentAt
         ? new Date(row.lastCommentAt).toISOString()
         : null,
@@ -216,6 +282,54 @@ export async function userRiskRows(): Promise<UserRiskRow[]> {
       (a, b) =>
         b.risk.percent - a.risk.percent || b.risk.blocked - a.risk.blocked,
     );
+}
+
+export type DeleteUserResult =
+  | { ok: true; deletedComments: number }
+  | { ok: false; status: 404; message: string }
+  | { ok: false; status: 403; message: string };
+
+/**
+ * Menghapus satu user beserta komentarnya, atau menolak dengan alasan.
+ *
+ * Aturan penolakannya **tidak ditulis ulang di sini** — ia datang dari
+ * `lib/user-delete.ts`, modul yang sama yang dipakai UI untuk mematikan tombol.
+ * Itu yang menjaga keduanya tidak menyimpang. Dan penolakan di sini adalah yang
+ * sungguhan: tombol yang mati di UI bukan pengaman, karena endpoint DELETE
+ * menerima id apa pun dari siapa pun yang sudah login.
+ *
+ * `hasSeedComments` dibaca lewat query sendiri, bukan diterima dari pemanggil:
+ * kalau pemanggil yang menentukannya, klien bisa menyetel bahwa user seed
+ * ternyata bukan seed.
+ */
+export async function deleteUserById(id: number): Promise<DeleteUserResult> {
+  const user = await getUserById(id);
+  if (!user) {
+    return { ok: false, status: 404, message: "User tidak ditemukan." };
+  }
+
+  const [seed] = await db
+    .select({ seeds: seedCount })
+    .from(comments)
+    .where(eq(comments.userId, id));
+
+  const alasan = deleteRefusalReason({
+    role: user.role,
+    hasSeedComments: num(seed?.seeds) > 0,
+  });
+  if (alasan) {
+    return { ok: false, status: 403, message: alasan };
+  }
+
+  // Komentarnya dihapus lebih dulu supaya jumlahnya bisa dilaporkan. Cascade di
+  // foreign key akan melakukannya juga, tapi tanpa memberi tahu berapa.
+  const removed = await db
+    .delete(comments)
+    .where(eq(comments.userId, id))
+    .returning();
+  await db.delete(users).where(eq(users.id, id));
+
+  return { ok: true, deletedComments: removed.length };
 }
 
 // -------------------------------------------------------------- overview

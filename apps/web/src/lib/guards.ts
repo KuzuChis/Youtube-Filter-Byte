@@ -1,7 +1,9 @@
 /**
- * Penjaga route yang butuh database. Dipisah dari api.ts supaya modul itu
- * tetap bebas impor dan bisa diuji tanpa Postgres.
+ * Penjaga route dan halaman yang butuh database. Dipisah dari api.ts supaya
+ * modul itu tetap bebas impor dan bisa diuji tanpa Postgres.
  */
+
+import { redirect } from "next/navigation";
 
 import type { User } from "@/db/schema";
 
@@ -26,4 +28,17 @@ export async function requireAdmin(): Promise<AdminGuard> {
     };
   }
   return { ok: true, admin };
+}
+
+/**
+ * Penjagaan untuk **halaman** admin: mengalihkan ke login, bukan membalas 401.
+ *
+ * Dipanggil layout `(panel)` **dan** setiap page di dalamnya. Itu bukan
+ * kelebihan: sebuah page tidak boleh mengandalkan orang tuanya sudah menjaga,
+ * dan ongkosnya hanya satu pembacaan cookie plus satu baris database.
+ */
+export async function requireAdminPage(): Promise<User> {
+  const admin = await getAdminUser();
+  if (!admin) redirect("/admin/login");
+  return admin;
 }

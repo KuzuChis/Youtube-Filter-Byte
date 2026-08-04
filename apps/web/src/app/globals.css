@@ -28,13 +28,21 @@
   --accent: #065fd4;
   --danger: #c5221f;
   --safe: #1e8e3e;
+  /* Tingkat risiko menengah di tabel User Risk. Bukan di tabel spec §7 karena
+     spec itu menjelaskan halaman tonton, yang hanya punya dua keadaan: aman
+     atau diblokir. Admin punya tiga (SAFE/WARNING/DANGEROUS, lib/risk.ts) dan
+     Streamlit memang memakai oranye untuk yang tengah (pages.py:236). Tanpa
+     warna ketiga, WARNING dan DANGEROUS tidak bisa dibedakan sekilas. */
+  --warning: #b45309;
 
-  /* Latar & garis badge — versi transparan dari dua warna di atas, supaya
-     badge tetap terbaca di atas permukaan mana pun. */
+  /* Latar & garis badge — versi transparan dari warna di atas, supaya badge
+     tetap terbaca di atas permukaan mana pun. */
   --danger-soft: rgb(197 34 31 / 0.08);
   --danger-line: rgb(197 34 31 / 0.28);
   --safe-soft: rgb(30 142 62 / 0.08);
   --safe-line: rgb(30 142 62 / 0.28);
+  --warning-soft: rgb(180 83 9 / 0.08);
+  --warning-line: rgb(180 83 9 / 0.28);
 
   color-scheme: light;
 }
@@ -48,11 +56,14 @@
   --accent: #3ea6ff;
   --danger: #f2545b;
   --safe: #5ddba4;
+  --warning: #fbbf24;
 
   --danger-soft: rgb(242 84 91 / 0.1);
   --danger-line: rgb(242 84 91 / 0.35);
   --safe-soft: rgb(93 219 164 / 0.1);
   --safe-line: rgb(93 219 164 / 0.3);
+  --warning-soft: rgb(251 191 36 / 0.1);
+  --warning-line: rgb(251 191 36 / 0.32);
 
   color-scheme: dark;
 }
@@ -66,11 +77,14 @@
   --color-accent: var(--accent);
   --color-danger: var(--danger);
   --color-safe: var(--safe);
+  --color-warning: var(--warning);
 
   --color-danger-soft: var(--danger-soft);
   --color-danger-line: var(--danger-line);
   --color-safe-soft: var(--safe-soft);
   --color-safe-line: var(--safe-line);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
 
   --font-sans: var(--font-roboto);
   /* Dipakai untuk angka hasil model — confidence dan latensi. Lebar digit yang

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { useStatusMl } from "@/components/ml/ml-status";
 import type { SerializedComment } from "@/lib/comments";
+import { bacaJson, pesanGalatServer } from "@/lib/fetch-json";
 import { jalankanInferensi } from "@/lib/ml-client";
 import { MAX_INPUT_BYTES, byteLength, validateComment } from "@/lib/validation";
 
@@ -244,21 +245,4 @@ async function periksaJatah(): Promise<HasilJatah> {
   }
 
   return { ok: true, sisa: jatah.remaining };
-}
-
-async function bacaJson(res: Response): Promise<unknown> {
-  return res.json().catch(() => null);
-}
-
-/**
- * Route handler membalas `{ error: "..." }`. Kalau balasannya bukan itu — mis.
- * halaman galat dari platform — status HTTP-nya tetap ditampilkan, karena
- * "gagal" tanpa keterangan apa pun adalah yang justru dilarang aturan 4.
- */
-function pesanGalatServer(data: unknown, status: number): string {
-  if (typeof data === "object" && data !== null) {
-    const pesan = (data as { error?: unknown }).error;
-    if (typeof pesan === "string" && pesan.trim()) return pesan;
-  }
-  return `Server membalas ${status} tanpa keterangan.`;
 }
