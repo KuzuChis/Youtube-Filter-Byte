@@ -204,7 +204,7 @@ RINGKASAN ARSITEKTUR
 
         DIVERIFIKASI: seluruh 13 route handler disapu lewat HTTP dengan
         Postgres dan model sungguhan. 82 vitest, tsc bersih.
-        Commit bef7f15 dan 9f7b7bd, belum di-push.
+        Commit bef7f15 dan 9f7b7bd. (Sudah di-push sejak sesi keenam.)
 
 [x] 9.spec  SPEC TAHAP 9  <- SELESAI 2026-08-03, disetujui user per bagian
         docs/superpowers/specs/2026-08-03-tahap-9-watch-page-design.md

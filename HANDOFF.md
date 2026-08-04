@@ -28,13 +28,19 @@ Halaman tonton hidup, admin dashboard hidup, dan sekarang ada **5 test E2E
 Playwright** yang menjaga alur kritisnya. Semuanya diuji lewat aplikasi berjalan
 dengan Postgres dan model nyata — rinciannya di §4.
 
-Pekerjaan sesi ketujuh: `aef6ec1` (spec tahap 10), `4036d64` (kode tahap 10),
-`ad66c74` (docs), `1454b85` (E2E tahap 12). **Belum di-push.**
+Pekerjaan sesi ketujuh, **seluruhnya sudah di-push ke `origin/main`** sampai
+`d83bcd0`:
 
-**Tahap 13 adalah pekerjaan user**, bukan agent: butuh akun Vercel. Lihat §10.
-Yang bisa dikerjakan agent sesudah itu adalah **tahap 14** (README Inggris +
-screenshot), tapi ia menunggu deploy karena butuh URL live dan screenshot dari
-produksi.
+| Commit | |
+|---|---|
+| `aef6ec1` | spec tahap 10 |
+| `4036d64` | kode tahap 10 — admin dashboard |
+| `ad66c74` | docs tahap 10 |
+| `1454b85` | E2E Playwright tahap 12 |
+| `3f5c852` | docs tahap 12 + TAHAPAN dirapikan |
+| `1ca8761` | panduan deploy + jalur seed Neon |
+| `e889cd6` | panduan pembuatan akun Vercel |
+| `d83bcd0` | tahap 13 selesai |
 
 ## ⚠️ Satu keputusan user sesi ini yang mencabut keputusan lama
 
@@ -80,24 +86,76 @@ cd apps/web && npm run dev
 
 Cek kesiapan: `curl localhost:7860/api/health` dan `curl localhost:3000/api/ml/health`.
 
+Container `bfai-postgres` **bertahan meski Docker/mesin restart** (volume
+`yt-comment-filter-ai_bfai-pgdata`), jadi biasanya hanya dua proses yang perlu
+dinyalakan ulang. Saat sesi ketujuh ditutup, layanan ML `:7860` **masih hidup**
+dan `next dev` sudah mati — keduanya tidak akan selamat melewati restart mesin.
+
 Docker di mesin ini punya jebakan yang sudah dipetakan — baca §5.11 dan §5.11b
 **sebelum** mencoba memperbaikinya sendiri. Ringkasnya: ia gagal start tiap kali
 sesudah dimatikan, obatnya satu skrip 10 detik, dan penyebab akarnya **belum
 pasti**. Jangan ulangi jalan buntu yang sudah tercatat di sana.
 
-## Mulai dari mana
+## Mulai dari mana — sesi kedelapan (2026-08-05 atau sesudahnya)
 
-**Tahap 14 — README Inggris + screenshot.** Tahap terakhir, dan sekarang tidak
-terhambat apa pun: situsnya live dan bisa di-screenshot.
+### 0. Dua menit pertama: cek cron, karena hari ini baru bisa
 
-Tiga hal yang mengikat di sana:
+Ini satu-satunya hal dari tahap 13 yang **belum terverifikasi**, dan ia hanya
+bisa dibuktikan **sehari sesudah deploy** — interval minimum Hobby sekali sehari,
+dan deploy-nya 2026-08-04 pukul 16:36 WIB. Jadwalnya `17 3 * * *` UTC.
+
+1. Buka **Vercel → project `byte-filter-ai` → Settings → Cron Jobs.** Jadwalnya
+   harus terdaftar. Kalau **tidak** terdaftar, `apps/web/vercel.json` tidak
+   terbaca oleh deploy CLI — dan itu temuan baru yang layak dicatat, bukan
+   sesuatu yang perlu ditambal buru-buru.
+2. Kalau terdaftar, lihat **Logs**-nya: apakah ia benar-benar jalan, dan apakah
+   balasannya 200. Ia menghapus komentar tamu >3 hari; komentar seed **tidak
+   pernah** tersentuh, jadi keluarannya semestinya `deletedComments: 0`.
+
+Jangan menguji dengan membuka `/api/cron/cleanup` di browser — itu **401**, dan
+itu benar.
+
+### 1. Pekerjaan sesungguhnya: tahap 14 — README Inggris + screenshot
+
+Tahap terakhir. Tidak terhambat apa pun.
+
+Tiga hal yang mengikat:
 
 1. **Wajib menyebut URL `/admin` beserta kredensial `admin` / `demo123`.** Tidak
    ada tautan menuju admin di mana pun (keputusan user), jadi tanpa README
    dashboard itu tidak akan pernah dibuka siapa pun.
 2. **URL live-nya `https://byte-filter-ai.vercel.app`.**
-3. **Satu pertanyaan terbuka untuk user**, jangan diputuskan sendiri: apakah
-   temuan shortcut learning §6 tetap dipajang di README. Lihat §9 "Tahap 14".
+3. **⬜ TANYAKAN USER LEBIH DULU, jangan putuskan sendiri:** apakah temuan
+   shortcut learning §6 tetap dipajang di README? README akar sekarang
+   memuatnya, tapi instruksi user 2026-08-04 melarang peringatan tambahan
+   tentang modelnya — dan tidak jelas apakah larangan itu mencakup README atau
+   hanya aplikasinya. Ini pertanyaan pertama yang harus diajukan sebelum
+   menyentuh README.
+
+**Screenshot:** panel browser di lingkungan agent **tidak bisa menampilkan
+frame** (§11), jadi screenshot untuk README kemungkinan harus diambil user
+sendiri dari browsernya. Jangan janjikan yang tidak bisa dikerjakan.
+
+### 2. Keadaan lingkungan yang sudah siap, jangan dibuat ulang
+
+| | |
+|---|---|
+| `apps/web/.env.neon` | **sudah ada** (gitignored), berisi `DATABASE_URL` Neon + `ML_SERVICE_URL` lokal. Dipakai `npm run db:seed:*:neon` |
+| Vercel CLI | **sudah login** sebagai `kuzuchis`. `npx vercel whoami` membuktikannya dari sisi agent juga |
+| Project Vercel | `antonius2/byte-filter-ai`, sudah ter-link dari `apps/web` (`.vercel/` ada, gitignored) |
+| Enam env var produksi | sudah terisi untuk Production & Preview |
+| Playwright | sudah terpasang, chromium sudah diunduh. `npm run test:e2e` |
+| Neon | **sudah di-seed**: 7 video, 40 komentar (11 diblokir), admin, 1 model |
+| `.env.local` | ada tambahan `VERCEL_OIDC_TOKEN` dari `vercel link`. Tidak dipakai kode kita; **biarkan** |
+
+### 3. Yang TIDAK boleh dilakukan
+
+- **Jangan hidupkan lagi panel "Keterbatasan Model" atau halaman Overview.**
+  Keduanya dicabut user — lihat peringatan di atas.
+- **Jangan menulis eksperimen baru terhadap model.**
+- **Jangan mengandalkan `git push` untuk mendeploy.** Tidak ada integrasi Git;
+  pakai `cd apps/web && npx vercel --prod`.
+- **Jangan jalankan `next build` selagi `next dev` hidup** (§5.12).
 
 **Menjalankan E2E** (butuh ketiga proses hidup, termasuk `python app.py`):
 
@@ -653,6 +711,33 @@ Database dikembalikan bersih sesudah sapuan: 40 komentar (semuanya seed),
 
 Rinciannya, termasuk tiga jebakan locator dan temuan payload RSC, ada di **§12**.
 
+### Ditambahkan sesi ketujuh (2026-08-04) — tahap 13, PRODUKSI
+
+Semua lewat HTTP ke **https://byte-filter-ai.vercel.app**, sesudah Neon di-seed.
+Ini pertama kalinya apa pun di project ini diverifikasi di produksi.
+
+| | Bukti |
+|---|---|
+| Build | ✅ 35 detik, 21 rute, region **iad1** (us-east-1 — sama dengan Neon) |
+| Halaman depan | ✅ **200**, 1.9 detik, 48 KB |
+| `/api/videos` | ✅ **7 video** dengan jumlah komentar per video |
+| `/api/ml/health` | ✅ `available: true`, **`device: cuda`** — Space terjangkau dari Vercel |
+| Login admin | ✅ 200 · password salah → **401 pesan identik** |
+| Ketiga halaman admin | ✅ 200 semua |
+| **Check Text** | ✅ **200**, `judi 0.9999997`, **519 ms**. Ini **satu-satunya** jalur yang menguji `ML_API_KEY`, dan lulusnya berarti kunci di Vercel cocok dengan Secret di Space |
+| `reveal=true` | ✅ 2 komentar diblokir, teks **dan** skor terkirim |
+| **Kontrak reveal di produksi** | ✅ tanpa cookie, keempat teks spam seed **0 kemunculan**. Dua kecocokan yang muncul diperiksa konteksnya satu per satu: atribut `title` chip composer, jebakan §12(c) |
+| Penjaga cron | ✅ **401** tanpa token |
+| Seed Neon | ✅ 40 komentar · 11 diblokir · rata-rata **788 ms** · **0 baris ketidaksesuaian** |
+
+**Halaman depan 404 sebelum seed adalah perilaku yang BENAR**, bukan bug deploy:
+`lib/watch-data.tsx:33` berbunyi `semuaVideo[0] ?? notFound()`. Kalau gejala ini
+muncul lagi, periksa `/api/videos` lebih dulu sebelum menyalahkan Vercel.
+
+**⬜ Satu-satunya yang belum terverifikasi dari tahap 13: pendaftaran cron.**
+`vercel inspect` tidak menampilkannya. Cara mengeceknya, dan kenapa hanya bisa
+sehari sesudah deploy, ada di "Mulai dari mana" di puncak dokumen.
+
 **Yang TIDAK terjaga otomatis:** tidak ada satu pun test untuk route handler
 maupun komponen React secara langsung. **190 vitest semuanya modul murni
 `lib/`**, dan **kelima test E2E seluruhnya tentang halaman tonton** — admin
@@ -1175,7 +1260,7 @@ handler sendiri — keduanya di proses yang sama.
 
 ---
 
-# 9. Tahap berikutnya — 9, 10 & 11 sudah beres, mulai dari tahap 12
+# 9. Riwayat keputusan per tahap — 9 s/d 13 semuanya beres
 
 > **Tahap 9, 9.0, 10, dan 11 selesai.** Commit: `cfa1cd4` & `363ca70` (sesi
 > keenam), `aef6ec1` & `4036d64` (sesi ketujuh).
