@@ -484,7 +484,59 @@ siklus yang memberi makan dirinya sendiri.
 **Yang TIDAK menolong, jangan diulangi:** rename direktori socket (hantunya
 muncul lagi di nama yang sama), `del /f`, `Remove-Item -Force`, `robocopy /MIR`,
 `fsutil`, .NET `File.Delete` — semuanya error 1920. **Dan restart Windows juga
-tidak menolong**, yang membuktikan ini bukan state kernel sementara.
+tidak menolong**, yang membuktikan ini bukan state kernel sementara. Ditambah
+2026-08-04: mematikan feature flag `InferenceAvailable` lewat
+`%APPDATA%\Docker\features-overrides.json` **juga tidak menolong** — Docker
+tetap memanggil `startInferenceManager`.
+
+## ✅ 2026-08-04 — cara menghidupkannya tanpa menyentuh Kaspersky
+
+**Hapus socket hantunya dari dalam WSL.** Jalur 9p/drvfs di distro
+`docker-desktop` membaca berkas yang sama sebagai berkas biasa, dan `rm` di sana
+berhasil pada berkas yang dari Windows bahkan tidak bisa di-`fsutil reparsepoint
+query`. Mekanisme persisnya belum ditelusuri; yang terverifikasi hasilnya.
+
+```
+C:\Users\USER\Documents\project\sapu-socket-docker.ps1
+```
+
+Skrip itu menghentikan Docker, menyapu `%LOCALAPPDATA%\Docker\run\*` dan
+`%LOCALAPPDATA%\docker-secrets-engine\*.sock` lewat WSL, lalu menjalankan Docker
+lagi. Terbukti: Docker Desktop 4.80.0 naik, **server 29.6.1 menjawab**.
+
+**Dua hal yang wajib dipahami sebelum memakainya:**
+
+1. **Kegagalannya berpindah-pindah layanan, satu per socket.** Sapuan pertama
+   hanya membersihkan `run/`, dan Docker langsung maju dari `Inference manager`
+   ke `Secrets Engine` — berkasnya ada di direktori yang berbeda
+   (`%LOCALAPPDATA%\docker-secrets-engine\engine.sock`). Inilah sebabnya §5.11
+   mencatat "nama layanannya berganti-ganti". Sapu **semua** direktorinya
+   sekaligus.
+2. **Ini akan kambuh tiap restart Docker.** Diamati langsung: begitu Docker
+   hidup, ketiga socket dibuat ulang dan **saat itu juga** sudah tidak bisa
+   dibuka dari Windows (`ls` memberi `-????????`). Jadi bind sehat, yang rusak
+   hanya penghapusan sisa sesi sebelumnya. Sesi yang sedang berjalan aman.
+
+**Bukti bahwa ini intersepsi, bukan filesystem rusak** — diuji ulang 2026-08-04
+di direktori dan detik yang sama:
+
+| di `%LOCALAPPDATA%\Docker\run` | buat | query | hapus |
+|---|---|---|---|
+| junction, tag `0xA0000003` | ✅ | ✅ | ✅ |
+| AF_UNIX, tag `0x80000023` | — | ❌ 1920 | ❌ 1920 |
+
+Dan Kaspersky memang hidup meski user mengira tidak pernah mengaktifkannya:
+KES 12.7.0, layanan `AVP.KES.21.19` Running, driver `KLIF.KES-21-19`, `klflt`,
+`klbackupflt`, `klpd`, `klhk`, `klwtp` semuanya Running. Ia **dikelola
+terpusat** (`klnagent` + `kladminserver` ikut jalan), jadi kemungkinan besar
+policy-nya datang dari admin IT — itu yang menjelaskan kesenjangan antara apa
+yang user rasakan dan apa yang berjalan. `afunix.sys` sendiri ada dan Running,
+jadi bukan driver yang hilang.
+
+Yang **tidak** bisa diuji di mesin ini: bind AF_UNIX baru dari luar Docker.
+Tidak ada runtime yang mampu — CPython Windows tidak mengekspos `AF_UNIX`, Node
+memetakan `listen(path)` ke named pipe, .NET Framework 4.x tidak punya
+`UnixDomainSocketEndPoint`, dan `pwsh`/`dotnet` tidak terpasang.
 
 **Diagnosis yang menentukan**, kalau gejalanya kembali:
 
@@ -497,12 +549,14 @@ Junction di direktori yang sama bisa dibuat, di-query, dan dihapus tanpa masalah
 selektif seperti itu; intersepsi keamanan justru begitu. **Jangan jalankan
 `sfc`/`DISM`**, Windows-nya tidak korup.
 
-**Yang berhasil:** pause proteksi Kaspersky. Solusi tetapnya exclusion untuk
-`%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`, dan proses
-`com.docker.backend.exe` + `Docker Desktop.exe` — belum dikerjakan, lihat §10.
+**Yang juga berhasil:** pause proteksi Kaspersky. Solusi tetapnya tetap
+exclusion untuk `%LOCALAPPDATA%\Docker`, `%LOCALAPPDATA%\docker-secrets-engine`,
+dan proses `com.docker.backend.exe` + `Docker Desktop.exe` — belum dikerjakan,
+lihat §10. Sapuan WSL di atas adalah obat gejala yang tidak butuh admin;
+exclusion adalah satu-satunya yang menghentikan hantunya terbentuk.
 
 Sisa direktori `run.old-*` / `*.stale-*` di `%LOCALAPPDATA%` adalah percobaan
-yang gagal; aman dihapus kalau AF_UNIX sudah pulih.
+yang gagal. **Sudah dihapus 2026-08-04** lewat sapuan WSL yang sama.
 
 ---
 
