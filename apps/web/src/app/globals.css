@@ -1,26 +1,102 @@
 @import "tailwindcss";
 
+/**
+ * Palet & token Byte Filter AI.
+ *
+ * Angkanya mengikuti YouTube (spec 2026-07-30 §7) dan itu keputusan produk,
+ * bukan selera: kriteria #2 menuntut halaman ini terbaca sebagai tiruan halaman
+ * tonton YouTube dalam lima detik. Warna yang "lebih bagus" tapi asing justru
+ * merusak hal yang sedang ditiru.
+ *
+ * Yang ditambahkan di luar tabel spec hanya --surface (permukaan kedua: chip,
+ * kartu sidebar, textarea) dan turunan alpha untuk latar badge. Keduanya
+ * dibutuhkan mockup yang sudah disetujui dan tidak menggeser warna mana pun
+ * yang sudah dikunci di sana.
+ */
+
+/* next-themes menandai tema lewat class pada <html>. Tanpa varian ini,
+   `dark:` di Tailwind v4 mengikuti prefers-color-scheme dan toggle temanya
+   tidak berpengaruh apa-apa. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f0f0f;
+  --muted: #606060;
+  --line: #e5e5e5;
+  --surface: #f2f2f2;
+  --accent: #065fd4;
+  --danger: #c5221f;
+  --safe: #1e8e3e;
+
+  /* Latar & garis badge — versi transparan dari dua warna di atas, supaya
+     badge tetap terbaca di atas permukaan mana pun. */
+  --danger-soft: rgb(197 34 31 / 0.08);
+  --danger-line: rgb(197 34 31 / 0.28);
+  --safe-soft: rgb(30 142 62 / 0.08);
+  --safe-line: rgb(30 142 62 / 0.28);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0f0f0f;
+  --foreground: #f1f1f1;
+  --muted: #aaaaaa;
+  --line: #272727;
+  --surface: #212121;
+  --accent: #3ea6ff;
+  --danger: #f2545b;
+  --safe: #5ddba4;
+
+  --danger-soft: rgb(242 84 91 / 0.1);
+  --danger-line: rgb(242 84 91 / 0.35);
+  --safe-soft: rgb(93 219 164 / 0.1);
+  --safe-line: rgb(93 219 164 / 0.3);
+
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-safe: var(--safe);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-safe-soft: var(--safe-soft);
+  --color-safe-line: var(--safe-line);
+
+  --font-sans: var(--font-roboto);
+  /* Dipakai untuk angka hasil model — confidence dan latensi. Lebar digit yang
+     tetap membuat deretan skor terbaca sebagai pengukuran, bukan sebagai
+     hiasan, dan kolomnya tidak bergoyang saat daftar komentar diperbarui. */
+  --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Teks komentar yang diblokir. Blur-nya dilepas dengan menghapus class ini,
+   bukan dengan menimpanya, supaya tidak ada dua aturan yang saling meniadakan. */
+.teks-diblur {
+  filter: blur(5px);
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
